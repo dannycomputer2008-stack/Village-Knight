@@ -1,0 +1,3544 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Village Knight</title>
+<script src="https://www.youtube.com/game_api/v1"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%;overscroll-behavior:none;background:#0b0908}
+  body{
+    font-family:ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;
+    display:flex;align-items:center;justify-content:center;overflow:hidden;
+    background:radial-gradient(120% 90% at 50% 0%,#2a1d18 0%,#14100e 55%,#070505 100%);
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  #stage{
+    position:relative;width:min(100vw,calc(100dvh*.6),520px);aspect-ratio:3/5;max-height:100dvh;
+    overflow:hidden;background:#241a20;touch-action:none;user-select:none;-webkit-user-select:none;
+    box-shadow:0 18px 60px rgba(0,0,0,.55);
+  }
+  @media(min-width:560px){#stage{border-radius:18px}}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+  .pix{font-family:"Press Start 2P",ui-monospace,monospace}
+
+  /* ---------- HUD ---------- */
+  #hud{position:absolute;top:0;left:0;right:0;padding:10px 12px 0;pointer-events:none;z-index:5}
+  #hudTop{display:flex;align-items:center;gap:8px}
+  .pill{background:rgba(18,12,10,.82);border:2px solid #8a6a3a;border-radius:5px;box-shadow:inset 0 0 0 1px #241812,0 2px 6px rgba(0,0,0,.5);
+    padding:6px 9px;font-size:12px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
+  .pill b{color:#ffd94d}
+  #zonePill{flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis}
+  .iconBtn{pointer-events:auto;width:40px;height:40px;flex:0 0 40px;border-radius:5px;border:2px solid rgba(255,255,255,.3);
+    background:rgba(10,16,34,.72);color:#fff;font-size:16px;font-weight:900;cursor:pointer}
+  .barWrap{margin-top:7px;background:rgba(18,12,10,.82);border:2px solid #8a6a3a;border-radius:5px;box-shadow:inset 0 0 0 1px #241812,0 2px 6px rgba(0,0,0,.5);padding:5px 8px 7px}
+  .barLabel{display:flex;justify-content:space-between;font-size:11px;font-weight:900;letter-spacing:.06em;margin-bottom:3px}
+  .bar{height:13px;border-radius:3px;background:rgba(0,0,0,.65);box-shadow:inset 0 0 0 1px rgba(255,220,150,.25);overflow:hidden;position:relative}
+  .bar>i{display:block;height:100%;width:100%;border-radius:2px;transition:width .18s ease}
+  #hpFill{background:linear-gradient(180deg,#7ee787,#2ea043)}
+  #hpFill.low{background:linear-gradient(180deg,#ff9a8a,#d73a2f)}
+  #shieldFill{position:absolute;top:0;left:0;background:repeating-linear-gradient(45deg,rgba(140,220,255,.95) 0 6px,rgba(90,180,255,.95) 6px 12px)}
+  #xpFill{background:linear-gradient(180deg,#ffe066,#f5a623)}
+  #progFill{background:linear-gradient(180deg,#c4a6ff,#7c4dff)}
+  .miniBars{display:flex;gap:7px;margin-top:7px}
+  .mini{flex:1;background:rgba(18,12,10,.8);border:2px solid #6e542e;border-radius:5px;padding:4px 7px 6px;display:none}
+  .mini.on{display:block}
+  .mini .barLabel{font-size:10px}
+  .mini .bar{height:8px}
+  #priestFill{background:linear-gradient(180deg,#ffd1e8,#ef6fb0)}
+  #archerFill{background:linear-gradient(180deg,#b8f0a0,#4caf50)}
+
+  /* Boss bar sits tight under the status HUD (inside #hud flow),
+     compact, so it never covers the battlefield. */
+  #bossBar{margin-top:7px;display:none;pointer-events:none;
+    background:rgba(40,6,16,.85);border:2px solid #ff5d5d;border-radius:5px;
+    box-shadow:inset 0 0 0 1px #241812,0 2px 6px rgba(0,0,0,.5);padding:4px 8px 6px}
+  #bossBar.on{display:block}
+  #bossBar .bar{height:10px}
+  #bossFill{background:linear-gradient(180deg,#ff8a7a,#c81e1e)}
+  #bossName{color:#ffb3a7}
+  #bossSkillRow{display:flex;justify-content:space-between;font-size:10px;font-weight:900;letter-spacing:.05em;color:#ffd1c2;margin-top:4px}
+  #bossSkillBar{height:5px;margin-top:2px}
+  #bossSkillFill{background:linear-gradient(180deg,#ffe066,#f59e0b)}
+  #bossBar.casting{border-color:#ffe066;box-shadow:0 0 18px rgba(255,190,60,.55)}
+
+  #banner{position:absolute;left:0;right:0;top:30%;z-index:6;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}
+  #banner.on{opacity:1}
+  #banner .big{display:inline-block;background:linear-gradient(180deg,#8e1f2f,#5e1220);border:3px solid #c9a35c;border-radius:4px;
+    box-shadow:inset 0 0 0 2px #3a0a12,0 6px 18px rgba(0,0,0,.6);
+    padding:14px 22px;font-size:18px;line-height:1.5;color:#ffe9b8;text-shadow:2px 2px 0 #2a0508}
+  #banner .sub{display:block;font-family:ui-rounded,system-ui,sans-serif;font-size:14px;font-weight:800;color:#ffe9a8;margin-top:6px;text-shadow:none}
+
+  /* ---------- Overlays ---------- */
+  .overlay{position:absolute;inset:0;z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;
+    padding:22px 20px;text-align:center;background:radial-gradient(90% 70% at 50% 42%,rgba(20,12,10,.42),rgba(5,3,4,.9) 82%);box-shadow:inset 0 0 0 3px rgba(201,163,92,.55),inset 0 0 0 6px rgba(40,24,14,.8),inset 0 0 90px rgba(0,0,0,.85)}
+  .overlay.on{display:flex}
+  #stage.menu #hud,#stage.menu #bossBar{display:none}
+  #stage.story #hud,#stage.story #bossBar{display:none}
+  .title{font-size:30px;line-height:1.45;color:#f2e3c2;text-shadow:3px 3px 0 #5e1220,6px 6px 0 rgba(0,0,0,.55);margin:0}
+  .title .gold{color:#e8b84b;text-shadow:3px 3px 0 #6e2a08,6px 6px 0 rgba(0,0,0,.55)}
+  .tagline{font-size:15px;font-weight:700;line-height:1.55;color:#e8dcc2;text-shadow:1px 1px 0 #000;max-width:340px;margin:14px 0 4px}
+  .howto{background:rgba(22,15,11,.88);border:2px solid #8a6a3a;border-radius:5px;box-shadow:inset 0 0 0 1px #0d0806;color:#e8dcc2;padding:12px 16px;
+    font-size:13.5px;font-weight:700;line-height:1.75;text-align:left;margin:14px 0;max-width:350px}
+  .howto b{color:#ffd94d}
+  .bigBtn{pointer-events:auto;min-height:60px;padding:16px 34px;border-radius:5px;border:3px solid #c9a35c;cursor:pointer;
+    background:linear-gradient(180deg,#a32436,#6e1424);color:#ffe9b8;font-family:"Press Start 2P",monospace;font-size:15px;
+    text-shadow:2px 2px 0 rgba(0,0,0,.55);box-shadow:inset 0 0 0 2px #3a0a12,0 7px 0 #2a0508}
+  .bigBtn:active{transform:translateY(4px);box-shadow:inset 0 0 0 2px #3a0a12,0 3px 0 #2a0508}
+  .bestLine{margin-top:14px;font-size:13px;font-weight:900;color:#ffe9a8;min-height:18px}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0;width:min(340px,100%)}
+  .stat{background:rgba(22,15,11,.88);border:2px solid #8a6a3a;border-radius:5px;padding:10px}
+  .stat .v{font-size:20px;font-weight:900;color:#ffd94d}
+  .stat .k{font-size:11px;font-weight:900;letter-spacing:.08em;color:#cbb98e;margin-top:2px}
+
+  /* level up cards: compact, and the back button is pinned to the
+     bottom of the column so long text can never push it off-screen */
+  #levelScreen{justify-content:flex-start;padding:16px 16px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #levelTitle{font-size:20px;color:#ffd94d;text-shadow:3px 3px 0 #92400e;margin:0;line-height:1.4;flex:none}
+  #levelSub{font-weight:800;color:#e8dcc2;text-shadow:1px 1px 0 #000;margin:6px 0 12px;font-size:13.5px;flex:none}
+  #cards{display:flex;flex-direction:column;align-items:center;width:min(370px,100%);flex:1;min-height:0}
+  .card{width:100%;display:flex;gap:11px;align-items:center;text-align:left;cursor:pointer;color:#f0e2c4;flex:0 1 auto;min-height:0;
+    background:linear-gradient(180deg,#2e2018,#1c130e);border:3px solid #8a6a3a;border-radius:6px;padding:10px 12px;margin-bottom:9px;
+    box-shadow:inset 0 0 0 1px #0d0806,0 6px 0 rgba(0,0,0,.5);font-family:inherit}
+  .card.backCard{margin-top:auto;margin-bottom:0;flex:none;min-height:50px}
+  .card:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.35)}
+  .card .ic{flex:0 0 44px;width:44px;height:44px;border-radius:5px;border:2px solid rgba(232,184,75,.6);display:flex;align-items:center;justify-content:center;
+    font-size:23px;color:#fff;text-shadow:1px 1px 0 rgba(0,0,0,.35)}
+  .card.knight .ic{background:linear-gradient(180deg,#7d8aa0,#3d465e)}
+  .card.priest .ic{background:linear-gradient(180deg,#c9a35c,#7a5a24)}
+  .card.archer .ic{background:linear-gradient(180deg,#4a7a3e,#274a22)}
+  .card.mage .ic{background:linear-gradient(180deg,#7a4a9e,#3f245e)}
+  .card.mage .who{color:#c4a6ff}
+  .card .who{font-size:10px;font-weight:900;letter-spacing:.12em}
+  .card.knight .who{color:#aebdd0}.card.priest .who{color:#e8c87a}.card.archer .who{color:#9ed08a}
+  .card .nm{font-size:16px;font-weight:900;line-height:1.2}
+  .card .ds{font-size:12.5px;font-weight:700;color:#cbb98e;line-height:1.35;margin-top:2px}
+  .card .stack{margin-left:auto;flex:0 0 auto;background:#0d0806;border:1px solid #8a6a3a;color:#ffd94d;font-weight:900;font-size:12px;
+    border-radius:999px;padding:4px 9px}
+  .card .tag{flex:0 0 auto;font-size:9.5px;font-weight:900;letter-spacing:.07em;border-radius:999px;
+    padding:4px 8px;border:1.5px solid}
+  .tag.single{color:#ffd94d;border-color:#ffd94d;background:rgba(255,217,77,.12)}
+  .tag.aoe{color:#ff9ecb;border-color:#ff9ecb;background:rgba(255,158,203,.12)}
+  .tag.support{color:#8ce0ff;border-color:#8ce0ff;background:rgba(140,224,255,.12)}
+  /* ---------- Story dialogue ---------- */
+  #dialogue{position:absolute;left:12px;right:12px;bottom:0;z-index:12;display:none;
+    margin-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    background:linear-gradient(180deg,rgba(34,24,18,.96),rgba(18,12,10,.97));
+    border:3px solid #c9a35c;border-radius:10px;box-shadow:inset 0 0 0 2px #241812,0 10px 28px rgba(0,0,0,.65);
+    padding:14px 16px 12px;text-align:left}
+  #dialogue.on{display:block}
+  #dlgWho{display:inline-block;background:linear-gradient(180deg,#a32436,#6e1424);border:2px solid #c9a35c;
+    border-radius:5px;color:#ffe9b8;font-weight:900;font-size:12px;letter-spacing:.1em;padding:4px 10px;margin-top:-26px}
+  #dlgText{font-size:16.5px;font-weight:700;line-height:1.55;color:#f4e9d2;min-height:52px;margin-top:8px}
+  #dlgRow{display:flex;gap:10px;align-items:center;margin-top:8px}
+  #dlgNext{flex:1;min-height:48px;border-radius:6px;border:2.5px solid #c9a35c;cursor:pointer;
+    background:linear-gradient(180deg,#a32436,#6e1424);color:#ffe9b8;
+    font-family:"Press Start 2P",monospace;font-size:12px;box-shadow:0 4px 0 #2a0508}
+  #dlgNext:active{transform:translateY(3px);box-shadow:0 1px 0 #2a0508}
+  #dlgSkip{min-height:48px;padding:0 16px;border-radius:6px;border:2px solid rgba(201,163,92,.6);cursor:pointer;
+    background:rgba(20,14,10,.8);color:#cbb98e;font-weight:900;font-size:13px}
+  @media(max-height:640px){.title{font-size:24px}.howto{line-height:1.55}.card{padding:8px 11px;margin-bottom:7px}.card .ic{flex-basis:38px;width:38px;height:38px;font-size:20px}#levelSub{margin-bottom:9px}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="960" height="1600" aria-label="Village Knight game"></canvas>
+
+  <div id="hud">
+    <div id="hudTop">
+      <div class="pill">Lv <b id="lvTxt">1</b></div>
+      <div class="pill" id="zonePill">Village</div>
+      <div class="pill">Kills <b id="killTxt">0</b></div>
+      <button class="iconBtn" id="btnMute" aria-label="Sound on or off">♪</button>
+      <button class="iconBtn" id="btnPause" aria-label="Pause">❚❚</button>
+    </div>
+    <div class="barWrap">
+      <div class="barLabel"><span>KNIGHT HP</span><span id="hpTxt">150 / 150</span></div>
+      <div class="bar"><i id="hpFill"></i><i id="shieldFill" style="width:0%"></i></div>
+      <div class="barLabel" style="margin-top:6px"><span>XP</span><span id="xpTxt">0 / 30</span></div>
+      <div class="bar" style="height:9px"><i id="xpFill" style="width:0%"></i></div>
+      <div class="barLabel" style="margin-top:6px"><span id="progLabel">TO BOSS</span><span id="progTxt">0 / 12</span></div>
+      <div class="bar" style="height:9px"><i id="progFill" style="width:0%"></i></div>
+    </div>
+    <div class="miniBars">
+      <div class="mini" id="priestMini">
+        <div class="barLabel"><span>✚ PRIEST</span><span id="priestTxt"></span></div>
+        <div class="bar"><i id="priestFill"></i></div>
+      </div>
+      <div class="mini" id="archerMini">
+        <div class="barLabel"><span>➶ ARCHER</span><span id="archerTxt"></span></div>
+        <div class="bar"><i id="archerFill"></i></div>
+      </div>
+      <div class="mini" id="mageMini">
+        <div class="barLabel"><span id="mageLabel">✦ MAGE</span><span id="mageTxt"></span></div>
+        <div class="bar"><i id="mageFill" style="background:linear-gradient(180deg,#ffb37a,#e0531f)"></i></div>
+      </div>
+    </div>
+    <div id="bossBar">
+      <div class="barLabel"><span id="bossName">BOSS</span><span id="bossHpTxt"></span></div>
+      <div class="bar"><i id="bossFill"></i></div>
+      <div id="bossSkillRow"><span id="bossSkillName">SKILL</span><span id="bossSkillTxt"></span></div>
+      <div class="bar" id="bossSkillBar"><i id="bossSkillFill" style="width:0%"></i></div>
+    </div>
+  </div>
+
+  <div id="banner"><span class="big pix" id="bannerBig">VILLAGE<span class="sub" id="bannerSub"></span></span></div>
+
+  <div class="overlay on" id="startScreen">
+    <h1 class="title pix">VILLAGE<br><span class="gold">KNIGHT</span></h1>
+    <p class="tagline">The Demon King has stolen Princess Lina. A summoned Knight sets out to bring her home — gathering companions along the road.</p>
+    <div class="howto">
+      ⚔ Your party <b>attacks &amp; blocks automatically</b>. <b>Balance your build</b> — extremes wipe<br>
+      🛡 Knight: <b>pure defense, no self-heal</b>. Guard melee, ranged AND AoE — an unguarded type hits much harder late<br>
+      ✚ Aria: <b>single heal</b> saves the Knight, <b>group heal</b> saves the party. You need both<br>
+      🔥❄ Bram picks <b>Fire</b> (high damage) or <b>Ice</b> (slow &amp; freeze small monsters; bosses immune). <b>SINGLE</b> for bosses, <b>AoE</b> for crowds<br>
+      ☠ Kill bosses fast: when the <b>ENRAGE timer</b> runs out their damage explodes every few seconds. No grinding them down.
+    </div>
+    <button class="bigBtn" id="btnStart">▶ BEGIN THE STORY</button>
+  </div>
+
+  <div class="overlay" id="levelScreen">
+    <h2 id="levelTitle" class="pix">LEVEL UP!</h2>
+    <div id="levelSub">Choose one skill</div>
+    <div id="cards"></div>
+  </div>
+
+  <div id="dialogue" role="dialog" aria-label="Story dialogue">
+    <span id="dlgWho">KING</span>
+    <div id="dlgText"></div>
+    <div id="dlgRow">
+      <button id="dlgSkip">Skip ≫</button>
+      <button id="dlgNext">NEXT ▶</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="endScreen">
+    <h2 class="title pix" style="font-size:26px" id="endTitle">YOU DIED</h2>
+    <p class="tagline" id="endText"></p>
+    <div class="stats" id="endStats"></div>
+    <button class="bigBtn" id="btnAgain">↻ PLAY AGAIN</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= YouTube Playables SDK (guarded) ================= */
+var YT = (function(){
+  try{ return (typeof ytgame!=="undefined" && ytgame && ytgame.game) ? ytgame.game : null; }catch(e){ return null; }
+})();
+function ytCall(fn){ try{ if(YT && typeof YT[fn]==="function"){ var a=[].slice.call(arguments,1); return YT[fn].apply(YT,a); } }catch(e){} return null; }
+
+/* ================= Data ================= */
+var W=480,H=800,GROUND=628,KNIGHT_X=262;
+var canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
+ctx.imageSmoothingEnabled=false;
+var mainCtx=ctx;
+var pixCanvas=document.createElement("canvas");pixCanvas.width=240;pixCanvas.height=400;
+var pixCtx=pixCanvas.getContext("2d");pixCtx.imageSmoothingEnabled=false;
+function $(id){return document.getElementById(id);}
+function clamp(v,a,b){return v<a?a:(v>b?b:v);}
+function rnd(a,b){return a+Math.random()*(b-a);}
+function irnd(a,b){return Math.floor(rnd(a,b+1));}
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+function hash(n){var x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);}
+
+var MOB={
+  chicken:{hp:18,dmg:4,xp:6,spd:52,scale:.62,name:"Chicken"},
+  rooster:{hp:27,dmg:6,xp:8,spd:58,scale:.72,name:"Rooster"},
+  sheep:{hp:36,dmg:5,xp:9,spd:44,scale:.85,name:"Sheep"},
+  cow:{hp:58,dmg:8,xp:13,spd:40,scale:1,name:"Cow"},
+  scarecrow:{hp:48,dmg:9,xp:12,spd:38,scale:1,name:"Scarecrow"},
+  pumpkin:{hp:70,dmg:12,xp:16,spd:40,scale:1.05,name:"Pumpkin Scarecrow"},
+  bull:{hp:95,dmg:14,xp:20,spd:46,scale:1.1,name:"Angry Bull"},
+  boar:{hp:62,dmg:12,xp:15,spd:62,scale:.9,name:"Wild Boar"},
+  crow:{hp:34,dmg:9,xp:12,spd:78,scale:.7,fly:1,name:"Crow"},
+  goblin:{hp:55,dmg:12,xp:16,spd:60,scale:.88,name:"Goblin"},
+  wolf:{hp:66,dmg:15,xp:19,spd:76,scale:.95,name:"Wolf"},
+  bandit:{hp:85,dmg:16,xp:23,spd:56,scale:1,name:"Bandit"},
+  skeleton:{hp:78,dmg:17,xp:24,spd:50,scale:1,name:"Skeleton"},
+  spider:{hp:72,dmg:16,xp:22,spd:66,scale:.95,name:"Spider"},
+  treant:{hp:140,dmg:20,xp:34,spd:34,scale:1.2,name:"Treant"},
+  mushroom:{hp:60,dmg:13,xp:18,spd:48,scale:.85,name:"Shroomie"},
+  imp:{hp:80,dmg:20,xp:30,spd:70,scale:.9,name:"Fire Imp"},
+  hellhound:{hp:110,dmg:23,xp:36,spd:80,scale:1,name:"Hellhound"},
+  magma:{hp:150,dmg:24,xp:42,spd:36,scale:1.15,name:"Magma Golem"},
+  slime:{hp:95,dmg:18,xp:30,spd:44,scale:1,name:"Swamp Slime"},
+  frog:{hp:85,dmg:19,xp:29,spd:58,scale:.95,name:"Giant Frog"},
+  scorpion:{hp:120,dmg:25,xp:40,spd:58,scale:1.05,name:"Scorpion"},
+  mummy:{hp:145,dmg:26,xp:46,spd:42,scale:1.05,name:"Mummy"},
+  yeti:{hp:190,dmg:30,xp:58,spd:46,scale:1.2,name:"Yeti"},
+  demon:{hp:210,dmg:34,xp:70,spd:56,scale:1.15,name:"Demon"},
+  darkknight:{hp:240,dmg:36,xp:80,spd:52,scale:1.1,name:"Dark Knight"},
+  ghost:{hp:150,dmg:27,xp:62,spd:54,scale:1,fly:1,name:"Ghost"},
+  bat:{hp:120,dmg:28,xp:52,spd:84,scale:.8,fly:1,name:"Cave Bat"}
+};
+var ZONES=[
+ {name:"Village",sub:"Rescue the Priest!",sky:["#3d5a6e","#8a9a7a"],far:"#4a5e42",ground:"#46583a",path:"#9a8560",prop:"house",
+  mobs:["chicken","rooster","sheep","scarecrow","cow","chicken","scarecrow"],need:14,
+  boss:{kind:"ogre",name:"Village Ogre",hp:420,dmg:19,xp:90,captive:"priest",skill:"Club Slam",skillType:"slam",skillCd:7,atkInt:1.7,enrageAt:32}},
+ {name:"Farmland",sub:"No one to rescue — just break through!",sky:["#5e6a72","#c9a86a"],far:"#8a7440",ground:"#77683c",path:"#a8905e",prop:"barn",
+  mobs:["bull","pumpkin","boar","crow","goblin","boar","pumpkin"],need:16,
+  boss:{kind:"scarecrow",name:"Scarecrow King",hp:660,dmg:26,xp:150,skill:"Call the Crows",skillType:"summon",summonKind:"crow",summonN:2,skillCd:9.5,atkInt:1.6,enrageAt:32}},
+ {name:"Wilderness",sub:"Wolves, bandits and old bones…",sky:["#4a5a6e","#a89070"],far:"#5e5e48",ground:"#565e3e",path:"#94805c",prop:"rock",
+  mobs:["wolf","bandit","skeleton","goblin","wolf","bandit"],need:17,
+  boss:{kind:"skeleton",name:"Skeleton Captain",hp:900,dmg:32,xp:220,skill:"Bone Volley",skillType:"volley",skillCd:7,atkInt:1.55,enrageAt:30}},
+ {name:"Forest",sub:"The Elf Archer is trapped ahead!",sky:["#24443e","#5e7a5a"],far:"#1e3d28",ground:"#2c4a2c",path:"#7d6c4c",prop:"pine",
+  mobs:["spider","wolf","goblin","mushroom","treant","skeleton","spider"],need:18,
+  boss:{kind:"spider",name:"Spider Queen",hp:970,dmg:37,xp:320,captive:"archer",skill:"Web Trap",skillType:"web",skillCd:8.5,atkInt:1.6,enrageAt:30}},
+ {name:"Fire Land",sub:"A Dragon holds the Mage captive!",sky:["#2a0f16","#8a3a22"],far:"#3d1c16",ground:"#2e1a16",path:"#5e3a26",prop:"lava",
+  mobs:["imp","hellhound","magma","imp","hellhound","skeleton"],need:19,
+  boss:{kind:"dragon",name:"Ember Dragon",hp:1900,dmg:44,xp:480,captive:"mage",skill:"Fire Breath",skillType:"breath",skillCd:8.5,atkInt:1.7,enrageAt:26}},
+ {name:"Swamp",sub:"Watch your step…",sky:["#2e4038","#6e7d5c"],far:"#2c4030",ground:"#35482e",path:"#6e6c4e",prop:"reed",
+  mobs:["slime","frog","spider","skeleton","slime","frog"],need:46,
+  boss:{kind:"slime",name:"Swamp Horror",hp:4700,dmg:55,xp:650,skill:"Acid Rain",skillType:"acid",skillCd:8.5,atkInt:1.6,enrageAt:23}},
+ {name:"Desert",sub:"The sun shows no mercy.",sky:["#8a5e3a","#d9b078"],far:"#9a7444",ground:"#97784a",path:"#b89a64",prop:"cactus",
+  mobs:["scorpion","mummy","mummy","bandit","scorpion","skeleton"],need:47,
+  boss:{kind:"golem",name:"Sand Golem",hp:5400,dmg:57,xp:850,skill:"Sand Shield",skillType:"shield",skillCd:10,atkInt:1.8,enrageAt:22}},
+ {name:"Snowfield",sub:"Something big moves in the white…",sky:["#3d546e","#9ab4c8"],far:"#7d96ac",ground:"#b4c4d2",path:"#94a8ba",prop:"snowpine",
+  mobs:["yeti","wolf","skeleton","crow","yeti","ghost"],need:47,
+  boss:{kind:"yeti",name:"Frost Yeti King",hp:6100,dmg:55,xp:1100,skill:"Frost Nova",skillType:"frost",skillCd:9.5,atkInt:1.7,enrageAt:22}},
+ {name:"Graveyard",sub:"The dead do not rest here.",sky:["#161c2e","#46526a"],far:"#26322c",ground:"#2c382c",path:"#5c6454",prop:"grave",
+  mobs:["skeleton","ghost","crow","spider","skeleton","ghost"],need:48,
+  boss:{kind:"ghost",name:"Wailing Banshee",hp:8200,dmg:58,xp:1350,skill:"Death Wail",skillType:"wail",skillCd:8.5,atkInt:1.55,enrageAt:21}},
+ {name:"Crystal Cave",sub:"Beautiful. Deadly. Both.",sky:["#120e26","#382c5e"],far:"#241e42",ground:"#2c2648",path:"#4e4474",prop:"crystal",
+  mobs:["slime","spider","bat","magma","ghost","bat"],need:48,
+  boss:{kind:"golem",name:"Crystal Golem",hp:9800,dmg:72,xp:1650,skill:"Crystal Shards",skillType:"volley",skillCd:7,atkInt:1.75,enrageAt:21}},
+ {name:"Storm Highlands",sub:"Lightning walks these hills.",sky:["#222c44","#64748e"],far:"#38444a",ground:"#3c4c36",path:"#6e6852",prop:"storm",
+  mobs:["wolf","bandit","crow","imp","darkknight","wolf"],need:48,
+  boss:{kind:"darkknight",name:"Storm Warlord",hp:11600,dmg:79,xp:2000,skill:"Chain Lightning",skillType:"chain",skillCd:7,atkInt:1.5,enrageAt:20}},
+ {name:"Dark Castle",sub:"The Demon King waits. End this.",sky:["#0e0a1e","#38244a"],far:"#1e1832",ground:"#262038",path:"#423a56",prop:"castle",
+  mobs:["demon","darkknight","skeleton","goblin","imp","demon"],need:48,
+  boss:{kind:"demonking",name:"DEMON KING",hp:12700,dmg:74,xp:3000,final:true,skill:"Hellfire / Summon",skillType:"demonking",skillCd:7.5,atkInt:1.45,enrageAt:20}}
+];
+function zoneAt(i){return ZONES[Math.min(i,ZONES.length-1)];}
+/* Ranged monsters stand back and shoot. From zone 4 (index 3) their shots
+   become magic: they splash onto the whole party. Melee monsters walk up
+   to the Knight; from zone 3 (index 2) they gain an AoE slam. */
+var RANGED={
+  scarecrow:{proj:"straw",color:"#f2c94c"},pumpkin:{proj:"fire",color:"#ff8a3d"},
+  crow:{proj:"feather",color:"#aebdd0"},goblin:{proj:"dagger",color:"#d9f99d"},
+  bandit:{proj:"bolt",color:"#e8f0fa"},skeleton:{proj:"bone",color:"#f5f0e0"},
+  spider:{proj:"web",color:"#e8f0fa"},mushroom:{proj:"spore",color:"#f7ead2"},
+  imp:{proj:"fire",color:"#ff8a3d"},slime:{proj:"acid",color:"#5eead4"},
+  frog:{proj:"acid",color:"#a3e635"},scorpion:{proj:"venom",color:"#c4a6ff"},
+  ghost:{proj:"magic",color:"#8ce0ff"},demon:{proj:"magic",color:"#ff8ac2"}
+};
+function mobRole(kind){return RANGED[kind]?"ranged":"melee";}
+
+/* ================= State ================= */
+var S=null;
+function newState(){
+  return {
+    mode:"menu", paused:false, time:0, scroll:0, distance:0,
+    level:1, xp:0, xpNeed:30, pendingLevels:0,
+    kills:0, bossKills:0, zoneIdx:0, killsInZone:0, bossSpawned:false, boss:null,
+    enemies:[], floats:[], parts:[], fx:[], projs:[], enemyProjs:[], spawnT:1.2, walkPhase:0, moving:true,
+    dialogue:null, storyScene:null, bossIntroDone:false,
+    debuffs:{knightSlowT:0,silenceT:0,freezeT:0,dotT:0,dotDps:0,dotTick:0},
+    /* Knight: pure tank. No self-heal, no damage upgrades — only typed
+       defense (melee / ranged / AoE), block, armor, HP and shields.
+       His sword grows +1 per boss slain automatically, never by points. */
+    knight:{hp:200,maxHp:200,atk:20,armor:7,block:0.12,crit:0.05,atkInt:0.36,atkT:0,swing:0,blockWin:0,blockCd:0,
+      defMelee:0,defRanged:0,defAoe:0,guard:0,guardT:0,shield:0,flash:0,dead:false},
+    priest:{joined:false,hp:140,maxHp:140,heal:18,healInt:2.5,healT:1,shieldAmt:0,shieldT:0,renew:0,renewT:0,
+      pom:0,pomT:0,nova:0,novaT:0,smite:0,smiteT:0,hymn:0,hymnT:0,guardian:0,guardianReady:false,
+      resurrect:0,resurrectT:0,cast:0,flash:0},
+    archer:{joined:false,hp:150,maxHp:150,dmg:14,int:1.0,t:0.6,crit:0.10,multi:0,pierce:0,explode:0,poison:0,cast:0,flash:0},
+    /* Mage: ONE school, chosen when rescued. Fire = high damage.
+       Ice = slow + freeze chance on small monsters; bosses immune. */
+    mage:{joined:false,school:null,hp:140,maxHp:140,fb:22,fbInt:2.3,t:1,burn:0,explode:0,frost:0,iceShield:0,iceT:0,
+      chain:0,chainT:0,energy:0,cast:0,flash:0,missile:0,missileT:1.2},
+    stacks:{}, score:0, shake:0, bannerT:0, muted:false, runTime:0, zonesCleared:0, cleared:false
+  };
+}
+S=newState();
+function zone(){return zoneAt(S.zoneIdx);}
+function scaleMul(){ /* mob scaling inside/beyond named zones */
+  var extra=Math.max(0,S.zoneIdx-(ZONES.length-1));
+  return 1+S.zoneIdx*0.68+S.killsInZone*0.008+extra*0.35;
+}
+function scoreNow(){var sp=S.cleared?Math.max(0,5400-Math.floor(S.runTime))*2:0;return S.zonesCleared*1000+S.kills*10+S.bossKills*300+S.level*50+sp;}
+
+/* ================= Audio (tiny synth) ================= */
+var AC=null;
+function beep(f,d,type,vol,slide){
+  if(S.muted)return;
+  try{
+    if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==="suspended")AC.resume();
+    var o=AC.createOscillator(),g=AC.createGain();
+    o.type=type||"square";o.frequency.value=f;
+    if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),AC.currentTime+d);
+    g.gain.setValueAtTime(vol||0.05,AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+d);
+    o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d);
+  }catch(e){}
+}
+var sfx={
+  swing:function(){beep(700,.08,"sawtooth",.025,-450);},
+  hit:function(){beep(180,.09,"square",.05,-80);},
+  crit:function(){beep(1200,.14,"square",.06,-700);},
+  block:function(){beep(520,.12,"triangle",.07,300);},
+  hurt:function(){beep(120,.16,"sawtooth",.06,-50);},
+  die:function(){beep(320,.25,"square",.05,-260);},
+  heal:function(){beep(880,.22,"sine",.05,440);},
+  level:function(){[523,659,784,1046].forEach(function(f,i){setTimeout(function(){beep(f,.18,"triangle",.06);},i*90);});},
+  boss:function(){beep(98,.6,"sawtooth",.08,40);setTimeout(function(){beep(147,.5,"sawtooth",.07,-40);},220);},
+  fire:function(){beep(300,.3,"sawtooth",.05,500);},
+  boom:function(){beep(90,.35,"square",.09,-50);}
+};
+/* ================= Upgrades ================= */
+/* Diminishing returns: repeating the SAME skill gives less each rank
+   (x0.55 per extra rank). Spreading points across skills/heroes keeps
+   full value; stacking one skill — or dumping every point into the
+   late-joining DPS heroes — runs into the curve. This is what makes
+   balanced builds strong and skewed builds fall apart. */
+var DIM=0.55;
+function dimAmt(base,id){return base*Math.pow(DIM,Math.max(0,(S.stacks[id]||1)-1));}
+var GUARD_STEP=[.34,.26,.16,.04,.02]; /* cumulative 34/60/76/76/76% — one guard alone cannot cap out */
+function guardAmt(id){var r=Math.max(0,(S.stacks[id]||1)-1);return GUARD_STEP[Math.min(r,GUARD_STEP.length-1)];}
+function healKnight(amt,show){
+  var k=S.knight; if(k.dead)return 0;
+  var real=Math.min(amt,k.maxHp-k.hp); k.hp+=real;
+  if(show&&real>=1)addFloat(KNIGHT_X-10,GROUND-150,"+"+Math.round(real),"#5eead4",17);
+  return real;
+}
+var UPGRADES={
+knight:[
+ {id:"k_def_melee",ic:"⚔",nm:"Melee Guard",ds:"-34% melee damage taken. Max -76%.",max:5,fn:function(){S.knight.defMelee=Math.min(.76,S.knight.defMelee+guardAmt("k_def_melee"));}},
+ {id:"k_def_ranged",ic:"➶",nm:"Arrow Ward",ds:"-34% ranged damage taken. Max -76%.",max:5,fn:function(){S.knight.defRanged=Math.min(.76,S.knight.defRanged+guardAmt("k_def_ranged"));}},
+ {id:"k_def_aoe",ic:"✸",nm:"Blast Ward",ds:"-34% AoE damage taken (unblockable). Max -76%.",max:5,fn:function(){S.knight.defAoe=Math.min(.76,S.knight.defAoe+guardAmt("k_def_aoe"));}},
+ {id:"k_block",ic:"🛡",nm:"Shield Block",ds:"+4% block vs melee & ranged. Blocked = 0 damage.",max:6,fn:function(){S.knight.block=Math.min(.36,S.knight.block+.04);}},
+ {id:"k_armor",ic:"⬢",nm:"Plate Armor",ds:"+3 Armor. Every hit hurts less.",max:99,fn:function(){S.knight.armor+=dimAmt(3,"k_armor");}},
+ {id:"k_hp",ic:"♥",nm:"Vitality",ds:"+34 Max HP. Aria must heal it back.",max:99,fn:function(){S.knight.maxHp+=Math.round(dimAmt(34,"k_hp"));}},
+ {id:"k_guard",ic:"◉",nm:"Shield Wall",ds:"+15 absorb shield, refreshed every 9s.",max:99,fn:function(){S.knight.guard+=dimAmt(15,"k_guard");S.knight.guardT=0;}}
+],
+priest:[
+ {id:"p_heal",ic:"✚",nm:"Heal",fam:"HOLY",ds:"SINGLE: Knight heal +248. Party gets almost none.",max:99,fn:function(){S.priest.heal+=dimAmt(248,"p_heal");}},
+ {id:"p_pom",ic:"✦",nm:"Prayer of Mending",fam:"HOLY",ds:"GROUP: party +420 every 7s. Knight gets almost none.",max:99,fn:function(){S.priest.pom+=dimAmt(420,"p_pom");}},
+ {id:"p_hymn",ic:"♪",nm:"Divine Hymn",fam:"HOLY",ds:"GROUP: party +156 every 18s. Not a tank heal.",max:99,fn:function(){S.priest.hymn+=dimAmt(195,"p_hymn");}},
+ {id:"p_resurrect",ic:"♱",nm:"Resurrection",fam:"HOLY",ds:"Revive Archer/Mage at 45% HP. 40s cooldown.",max:3,fn:function(){S.priest.resurrect+=1;}},
+ {id:"p_shield",ic:"◉",nm:"Power Word: Shield",fam:"DISCIPLINE",ds:"+42 absorb shield on the Knight, refreshed.",max:99,fn:function(){S.priest.shieldAmt+=dimAmt(42,"p_shield");S.priest.shieldT=0;}},
+ {id:"p_renew",ic:"❀",nm:"Renew",fam:"HOLY",ds:"+5 HP/sec on the Knight.",max:99,fn:function(){S.priest.renew+=dimAmt(5,"p_renew");}},
+ {id:"p_nova",ic:"☀",nm:"Holy Nova",fam:"HOLY",ds:"Damage ALL enemies, heal the party.",max:99,fn:function(){S.priest.nova+=dimAmt(46,"p_nova");}},
+ {id:"p_smite",ic:"⚡",nm:"Smite",fam:"HOLY",ds:"SINGLE: smite the front enemy. Good vs bosses.",max:99,fn:function(){S.priest.smite+=dimAmt(82,"p_smite");}},
+ {id:"p_fire",ic:"♨",nm:"Inner Fire",fam:"DISCIPLINE",ds:"+4 Armor for the Knight.",max:99,fn:function(){S.knight.armor+=dimAmt(4,"p_fire");}},
+ {id:"p_fort",ic:"♥",nm:"Power Word: Fortitude",fam:"DISCIPLINE",ds:"+45 Knight / +30 party Max HP, healed.",max:99,fn:function(){var a=Math.round(dimAmt(45,"p_fort"));S.knight.maxHp+=a;healKnight(a);["priest","archer","mage"].forEach(function(m){if(S[m].joined){S[m].maxHp+=Math.round(a*2/3);S[m].hp+=Math.round(a*2/3);}});}},
+ {id:"p_guard",ic:"☀",nm:"Guardian Spirit",fam:"HOLY",ds:"Once per zone, survive death at 45% HP.",max:1,fn:function(){S.priest.guardian=1;S.priest.guardianReady=true;}}
+],
+archer:[
+ {id:"a_dmg",ic:"➶",nm:"Heavy Arrows",ds:"SINGLE: +50 arrow damage. Melts bosses.",max:99,fn:function(){S.archer.dmg+=dimAmt(50,"a_dmg");}},
+ {id:"a_speed",ic:"»",nm:"Rapid Fire",ds:"Shoot 20% faster.",max:6,fn:function(){S.archer.int*=.80;}},
+ {id:"a_multi",ic:"≫",nm:"Multishot",ds:"+1 arrow at a different enemy. Useless vs lone boss.",max:3,fn:function(){S.archer.multi+=1;}},
+ {id:"a_crit",ic:"★",nm:"Eagle Eye",ds:"+16% arrow crit chance.",max:6,fn:function(){S.archer.crit+=.16;}},
+ {id:"a_pierce",ic:"†",nm:"Piercing Arrows",ds:"Arrows fly straight through foes, off screen.",max:2,fn:function(){S.archer.pierce+=1;}},
+ {id:"a_boom",ic:"✸",nm:"Explosive Arrows",ds:"AoE: arrows explode for splash damage.",max:99,fn:function(){S.archer.explode+=dimAmt(88,"a_boom");}},
+ {id:"a_poison",ic:"☣",nm:"Poison Arrows",ds:"Arrows poison: 16 dmg/sec for 4s.",max:99,fn:function(){S.archer.poison+=dimAmt(16,"a_poison");}}
+],
+/* Fire Mage: highest damage in the party, no control at all.
+   Single-target (Pyroblast) and AoE (Fireball/Meteor) points. */
+mageFire:[
+ {id:"f_fireball",ic:"🔥",nm:"Fireball",fam:"FIRE · AoE",ds:"AoE: +235 Fireball damage, big splash.",max:99,fn:function(){S.mage.fb+=dimAmt(235,"f_fireball");}},
+ {id:"f_pyro",ic:"☄",nm:"Pyroblast",fam:"FIRE · SINGLE",ds:"SINGLE: +245 Pyroblast. The boss-melter.",max:99,fn:function(){S.mage.missile+=dimAmt(245,"f_pyro");}},
+ {id:"f_meteor",ic:"✸",nm:"Meteor",fam:"FIRE · AoE",ds:"AoE: meteor hits ALL enemies, +225, every 3.9s.",max:99,fn:function(){S.mage.chain+=dimAmt(225,"f_meteor");}},
+ {id:"f_ignite",ic:"♨",nm:"Ignite",fam:"FIRE · AoE",ds:"Burning: +28 damage/sec.",max:99,fn:function(){S.mage.burn+=dimAmt(28,"f_ignite");}},
+ {id:"f_pyroclasm",ic:"◎",nm:"Pyroclasm",fam:"FIRE · AoE",ds:"AoE: +72 splash, wider explosions.",max:99,fn:function(){S.mage.explode+=dimAmt(72,"f_pyroclasm");}},
+ {id:"f_kindle",ic:"»",nm:"Kindling",fam:"FIRE",ds:"Cast 16% faster.",max:5,fn:function(){S.mage.energy+=1;S.mage.fbInt*=.84;}}
+],
+/* Ice Mage: lower damage, but slows and can freeze small monsters.
+   Bosses cannot be slowed or frozen — vs bosses, buy single-target. */
+mageIce:[
+ {id:"i_frostbolt",ic:"❄",nm:"Frostbolt",fam:"ICE · SINGLE",ds:"SINGLE: +96 Frostbolt. Slows / freezes small foes.",max:99,fn:function(){S.mage.fb+=dimAmt(96,"i_frostbolt");}},
+ {id:"i_lance",ic:"†",nm:"Ice Lance",fam:"ICE · SINGLE",ds:"SINGLE: +205 Ice Lance. Your boss damage.",max:99,fn:function(){S.mage.missile+=dimAmt(205,"i_lance");}},
+ {id:"i_blizzard",ic:"✳",nm:"Blizzard",fam:"ICE · AoE",ds:"AoE: +325 to ALL every 3.2s. Slow & freeze.",max:99,fn:function(){S.mage.chain+=dimAmt(325,"i_blizzard");}},
+ {id:"i_deepfreeze",ic:"⬡",nm:"Deep Freeze",fam:"ICE · CONTROL",ds:"Stronger slow & freeze. Bosses immune.",max:5,fn:function(){S.mage.frost+=1;}},
+ {id:"i_barrier",ic:"◉",nm:"Ice Barrier",fam:"ICE",ds:"+88 ice shield on the Knight, refreshed.",max:99,fn:function(){S.mage.iceShield+=dimAmt(88,"i_barrier");S.mage.iceT=0;}},
+ {id:"i_coldsnap",ic:"»",nm:"Cold Snap",fam:"ICE",ds:"Cast 20% faster.",max:5,fn:function(){S.mage.energy+=1;S.mage.fbInt*=.80;}}
+]};
+/* SINGLE = boss damage · AoE = crowd clear · SUPPORT = survive.
+   Bosses resist AoE (-87%) and take +30% from SINGLE hits, and enrage
+   over time — an all-AoE build cannot kill them before the enrage.
+   Crowds do the opposite: ranged monsters accumulate behind the melee
+   line, so an all-SINGLE build gets shot to pieces. */
+var SKILL_TAG={
+ k_def_melee:"support",k_def_ranged:"support",k_def_aoe:"support",
+ k_block:"support",k_armor:"support",k_hp:"support",k_guard:"support",
+ p_heal:"support",p_shield:"support",p_renew:"support",p_pom:"support",p_nova:"aoe",
+ p_smite:"single",p_fire:"support",p_fort:"support",p_guard:"support",p_hymn:"support",p_resurrect:"support",
+ a_dmg:"single",a_speed:"single",a_multi:"aoe",a_crit:"single",a_pierce:"aoe",a_boom:"aoe",a_poison:"single",
+ f_fireball:"aoe",f_pyro:"single",f_meteor:"aoe",f_ignite:"aoe",f_pyroclasm:"aoe",f_kindle:"support",
+ i_frostbolt:"single",i_lance:"single",i_blizzard:"aoe",i_deepfreeze:"support",i_barrier:"support",i_coldsnap:"support"
+};
+var MEMBERS=[
+ {key:"knight",label:"KNIGHT",role:"Tank · Defense only",ic:"🛡",joined:function(){return true;},
+  stat:function(){var k=S.knight;return "HP "+Math.ceil(k.hp)+"/"+k.maxHp+" · DEF "+Math.round(k.defMelee*100)+"/"+Math.round(k.defRanged*100)+"/"+Math.round(k.defAoe*100)+"% (melee/ranged/AoE)";}},
+ {key:"priest",label:"PRIEST",role:"Aria · Healer",ic:"✚",joined:function(){return S.priest.joined;},
+  stat:function(){var p=S.priest;return "Heal "+p.heal+" · Group "+p.pom+" · Shield "+p.shieldAmt+(p.resurrect?" · Resurrect Lv"+p.resurrect+(p.resurrectT>0?" ("+Math.ceil(p.resurrectT)+"s)":" ready"):"");}},
+ {key:"archer",label:"ARCHER",role:"Sylva · Elf Archer",ic:"➶",joined:function(){return S.archer.joined;},
+  stat:function(){return "Arrow "+S.archer.dmg+" · "+(1+S.archer.multi)+" per volley · Crit "+Math.round(S.archer.crit*100)+"%";}},
+ {key:"mage",label:"MAGE",role:"Old Bram · Mage",ic:"✦",joined:function(){return S.mage.joined;},
+  stat:function(){var m=S.mage;
+    if(m.school==="ice")return "❄ ICE · Frostbolt "+m.fb+" · Lance "+m.missile+" · Blizzard "+m.chain;
+    if(m.school==="fire")return "🔥 FIRE · Fireball "+m.fb+" · Pyroblast "+m.missile+" · Meteor "+m.chain;
+    return "Choose a school first";}}
+];
+function availableUpgrades(key){
+  var pool=key==="mage"?(S.mage.school==="ice"?UPGRADES.mageIce:UPGRADES.mageFire):UPGRADES[key];
+  return pool.filter(function(u){return (S.stacks[u.id]||0)<u.max;});
+}
+/* Bram masters ONE school, chosen the moment he is rescued.
+   Fire: high damage, single + AoE. Ice: slow/freeze small monsters
+   (bosses immune to control), single + AoE at lower damage. */
+function chooseMageSchool(school){
+  var m=S.mage;m.school=school;
+  if(school==="fire"){m.fb=60;m.fbInt=2.3;m.burn=12;m.chain=40;}
+  else{m.fb=64;m.fbInt=1.35;m.frost=2;m.chain=35;}
+  addFloat(KNIGHT_X,GROUND-210,school==="fire"?"🔥 FIRE MAGE!":"❄ ICE MAGE!",
+    school==="fire"?"#ffb37a":"#a5f3fc",20);
+  sfx.level();
+}
+function showMageSchoolChoice(onDone){
+  S.mode="levelup";
+  $("levelTitle").textContent="CHOOSE A SCHOOL";
+  $("levelSub").textContent="Bram masters only one school.";
+  var box=$("cards");box.innerHTML="";
+  [{school:"fire",ic:"🔥",nm:"FIRE MAGE",ds:"Highest damage. Fireball AoE + Pyroblast vs bosses. No control."},
+   {school:"ice",ic:"❄",nm:"ICE MAGE",ds:"Lower damage. Slows & freezes small foes. Bosses immune."}
+  ].forEach(function(c){
+    var b=document.createElement("button");b.className="card mage";
+    b.innerHTML='<span class="ic">'+c.ic+'</span><span><span class="who">OLD BRAM</span>'+
+      '<div class="nm">'+c.nm+'</div><div class="ds">'+c.ds+'</div></span>';
+    b.onclick=function(){
+      chooseMageSchool(c.school);
+      $("levelScreen").classList.remove("on");
+      if(onDone)onDone();
+    };
+    box.appendChild(b);
+  });
+  $("levelScreen").classList.add("on");
+}
+function showLevelUp(){
+  if(S.pendingLevels<=0)return;
+  S.mode="levelup";
+  $("levelTitle").textContent="LEVEL "+S.level+"!";
+  $("levelSub").textContent="Step 1 — Who grows stronger? Balance builds; repeats give less.";
+  var box=$("cards");box.innerHTML="";
+  MEMBERS.filter(function(m){return m.joined();}).forEach(function(m){
+    var b=document.createElement("button");b.className="card "+m.key;
+    b.innerHTML='<span class="ic">'+m.ic+'</span><span><span class="who">'+m.label+'</span>'+
+      '<div class="nm">'+m.role+'</div><div class="ds">'+m.stat()+'</div></span>';
+    b.onclick=function(){beep(660,.1,"triangle",.05);showSkillChoices(m);};
+    box.appendChild(b);
+  });
+  $("levelScreen").classList.add("on");
+}
+function showSkillChoices(member){
+  if(member.key==="mage"&&!S.mage.school){
+    showMageSchoolChoice(function(){showSkillChoices(member);});return;
+  }
+  $("levelTitle").textContent=member.key==="mage"?(S.mage.school==="ice"?"ICE MAGE":"FIRE MAGE"):member.label;
+  $("levelSub").textContent="Step 2 — Choose a skill";
+  /* Core skills are offered more often (weighted draw), so a player
+     aiming for a balanced build can usually find the missing piece:
+     guards, Heal/Prayer, and each DPS hero's SINGLE + AoE staples. */
+  var WEIGHT={k_def_melee:2.2,k_def_ranged:2.2,k_def_aoe:2.2,
+    p_heal:3,p_pom:3,p_resurrect:1.4,
+    a_dmg:2.2,a_boom:2.2,a_multi:1.5,
+    f_fireball:2.2,f_pyro:2.2,f_meteor:1.5,
+    i_blizzard:2.2,i_lance:2.2,i_frostbolt:1.5};
+  var pool=availableUpgrades(member.key).slice(),choices=[];
+  while(choices.length<3&&pool.length){
+    var total=0,i;for(i=0;i<pool.length;i++)total+=WEIGHT[pool[i].id]||1;
+    var roll=Math.random()*total,pickIdx=0;
+    for(i=0;i<pool.length;i++){roll-=WEIGHT[pool[i].id]||1;if(roll<=0){pickIdx=i;break;}}
+    choices.push(pool.splice(pickIdx,1)[0]);
+  }
+  var box=$("cards");box.innerHTML="";
+  choices.forEach(function(u){
+    var st=S.stacks[u.id]||0;
+    var b=document.createElement("button");b.className="card "+member.key;
+    b.innerHTML='<span class="ic">'+u.ic+'</span><span><span class="who">'+member.label+(u.fam?" · "+u.fam:"")+'</span>'+
+      '<div class="nm">'+u.nm+'</div><div class="ds">'+u.ds+'</div></span>'+
+      '<span class="tag '+(SKILL_TAG[u.id]||"support")+'">'+(SKILL_TAG[u.id]||"support").toUpperCase()+'</span>'+
+      (st?'<span class="stack">Lv '+st+'</span>':'');
+    b.onclick=function(){
+      S.stacks[u.id]=st+1;u.fn();sfx.level();
+      addFloat(KNIGHT_X,GROUND-190,u.nm+"!","#ffd94d",18);
+      S.pendingLevels--;
+      if(S.pendingLevels>0){showLevelUp();}
+      else{$("levelScreen").classList.remove("on");S.mode="playing";}
+      updateHUD();
+    };
+    box.appendChild(b);
+  });
+  var back=document.createElement("button");back.className="card backCard "+member.key;
+  back.style.opacity=".92";
+  back.innerHTML='<span class="ic" style="font-size:20px">←</span><span><div class="nm" style="font-size:15px">Choose another hero</div></span>';
+  back.onclick=function(){showLevelUp();};
+  box.appendChild(back);
+}
+function gainXP(amt){
+  S.xp+=amt;
+  while(S.xp>=S.xpNeed){S.xp-=S.xpNeed;S.level++;S.pendingLevels++;S.xpNeed=Math.round(S.xpNeed*1.19+4);}
+  if(S.pendingLevels>0&&S.mode==="playing"){setTimeout(function(){if(S.mode==="playing"&&S.pendingLevels>0)showLevelUp();},350);}
+}
+
+/* ================= Combat ================= */
+function addFloat(x,y,txt,color,size){S.floats.push({x:x+rnd(-8,8),y:y,txt:txt,color:color,size:size||15,t:0});}
+function burst(x,y,color,n,spd){
+  for(var i=0;i<(n||10);i++)S.parts.push({x:x,y:y,vx:rnd(-1,1)*(spd||90),vy:rnd(-1.4,.2)*(spd||90),t:0,life:rnd(.35,.8),color:color,size:rnd(3,7)});
+}
+/* ---- Mage VFX: big, unmistakable fire & ice ----
+   fx kinds: boom (fire explosion), iceboom (frost shatter),
+   ring (AoE radius on the ground), meteor (falling fire rock),
+   blizzard (snow + ice shards over a target), castfire/castice
+   (charging glow at Bram's staff). Purely visual. */
+function addFx(kind,x,y,opt){
+  opt=opt||{};
+  S.fx.push({kind:kind,x:x,y:y,t:0,life:opt.life||.55,r:opt.r||60,seed:rnd(0,9)});
+}
+function emberBurst(x,y,n,spd){
+  for(var i=0;i<n;i++)S.parts.push({x:x+rnd(-14,14),y:y+rnd(-10,10),
+    vx:rnd(-1,1)*(spd||120),vy:rnd(-2.2,-.4)*(spd||90),t:0,life:rnd(.4,.95),
+    color:pick(["#ff6a1f","#ff8a3d","#ffb37a","#ffd94d"]),size:rnd(3,7),grav:-.55,shape:"ember"});
+}
+function snowBurst(x,y,n,spd){
+  for(var i=0;i<n;i++)S.parts.push({x:x+rnd(-20,20),y:y+rnd(-26,6),
+    vx:rnd(-1,1)*(spd||70),vy:rnd(.2,1.4)*(spd||60),t:0,life:rnd(.5,1.05),
+    color:pick(["#ffffff","#a5f3fc","#67e8f9","#e0f2fe"]),size:rnd(3,6),grav:.22,shape:"snow"});
+}
+function fireExplosion(x,y,big){
+  addFx("boom",x,y,{life:big?.62:.5,r:big?86:64});
+  addFx("ring",x,GROUND+6,{life:.5,r:big?104:84});
+  emberBurst(x,y,big?30:20,big?190:150);
+  burst(x,y,"#ffd94d",big?16:10,170);
+}
+function iceExplosion(x,y,big){
+  addFx("iceboom",x,y,{life:big?.6:.5,r:big?78:58});
+  addFx("ringice",x,GROUND+6,{life:.55,r:big?92:72});
+  snowBurst(x,y,big?26:18,110);
+  burst(x,y,"#e0f2fe",big?14:9,150);
+}
+function sortedEnemies(){
+  return S.enemies.filter(function(e){return !e.dead;}).sort(function(a,b){return a.x-b.x;});
+}
+function frontEnemy(){var l=sortedEnemies();return l.length?l[0]:null;}
+function inRange(e){return e&&e.x<=KNIGHT_X+(e.boss?140:104);}
+function damageEnemy(e,amt,opts){
+  opts=opts||{}; if(!e||e.hp<=0)return;
+  /* The numerical heart of the game: bosses resist AoE and take extra
+     from single-target hits, so build choice is a real trade-off. */
+  if(e.boss&&opts.aoe)amt*=.13;
+  if(e.boss&&opts.single)amt*=1.3;
+  if(e.boss&&opts.knight)amt*=.6; /* tank sword: bosses must be killed by DPS heroes */
+  if(e.shield>0){
+    var absorbed=Math.min(e.shield,amt);e.shield-=absorbed;amt-=absorbed;
+    addFloat(e.x,e.y-170,"Shield -"+Math.round(absorbed),"#a5d8ff",13);
+    if(amt<=0)return;
+  }
+  var crit=opts.crit||false;
+  e.hp-=amt;e.flash=.12;
+  addFloat(e.x,e.y-(e.boss?196:118),Math.round(amt)+(crit?"!":""),crit?"#ffd94d":(opts.color||"#ffffff"),crit?21:15);
+  burst(e.x-14,e.y-58,opts.pcolor||"#ffdf6b",crit?14:7,110);
+  if(e.hp<=0)killEnemy(e);
+}
+function killEnemy(e){
+  e.hp=0;e.dead=true;
+  burst(e.x,e.y-55,"#ffffff",18,140);burst(e.x,e.y-55,"#ffd94d",10,100);
+  sfx.die();
+  if(e.boss){bossDefeated(e);return;}
+  S.kills++;if(!e.summoned)S.killsInZone++;
+  addFloat(e.x,e.y-140,"+"+e.xp+" XP","#ffe066",14);
+  gainXP(e.xp);
+}
+function knightSwing(){
+  var k=S.knight; if(S.mode!=="playing"||k.dead)return;
+  k.swing=.22;sfx.swing();
+  var e=frontEnemy();
+  if(inRange(e)){
+    var crit=Math.random()<k.crit;
+    var amt=k.atk*rnd(.9,1.12)*(crit?1.9:1);
+    if(crit)sfx.crit();else sfx.hit();
+    damageEnemy(e,amt,{crit:crit,knight:true});
+  }
+}
+/* The Knight raises his shield on his own as the front enemy winds up.
+   Same window/cooldown the old manual BLOCK button had; the passive
+   block-chance stat still covers the hits in between. */
+function autoBlock(en,spdMul){
+  var k=S.knight; if(k.dead||k.blockCd>0)return;
+  k.blockWin=Math.max(k.blockWin,en.t/Math.max(.2,spdMul||1)+0.08);k.blockCd=3.4;
+}
+/* Incoming damage is typed: "melee" / "ranged" / "aoe". The Knight's
+   typed guards cut that type; block only stops melee & ranged — AoE
+   always lands, so Blast Ward is the only answer to slams and skills.
+   The Knight never heals himself: only Aria (and her Guardian) can. */
+function knightFatalCheck(){
+  var k=S.knight;
+  if(S.priest.joined&&S.priest.guardianReady){
+    S.priest.guardianReady=false;k.hp=Math.round(k.maxHp*.45);k.shield+=70;
+    addFloat(KNIGHT_X,GROUND-210,"GUARDIAN SPIRIT!","#ffd1e8",20);
+    burst(KNIGHT_X,GROUND-90,"#ffd1e8",30,160);sfx.heal();return true;
+  }
+  k.hp=0;gameOver();return false;
+}
+function hurtKnight(raw,attacker,type){
+  var k=S.knight; if(k.dead)return;
+  type=type||"melee";
+  if(attacker&&attacker.burnT>0)raw*=.72; /* scorched enemies hit softer */
+  var blocked=type!=="aoe"&&(k.blockWin>0||Math.random()<k.block);
+  if(blocked){
+    addFloat(KNIGHT_X+30,GROUND-158,"🛡 BLOCKED 0","#8ce0ff",17);sfx.block();
+    addFx("block",KNIGHT_X+76,GROUND-92,{life:.42,r:52});
+    burst(KNIGHT_X+76,GROUND-92,"#ffe9a8",14,170);
+    burst(KNIGHT_X+64,GROUND-86,"#8ce0ff",10,110);
+    return;
+  }
+  var def=type==="melee"?k.defMelee:(type==="ranged"?k.defRanged:k.defAoe);
+  /* Exposed flank: a damage type the Knight barely guards (<20%)
+     bites much harder as zones deepen. One point in each guard
+     (34%) avoids it entirely; a single-guard Knight is torn apart
+     by the other two types no matter how strong his healer is. */
+  var exposed=def<.20?1+.85*Math.min(1,Math.max(0,S.zoneIdx-2)/6):1;
+  /* Unguarded damage types bite harder as zones deepen: a Knight who
+     stacks only one guard is torn apart by the other two. Balanced
+     guards (some of each) cancel the vulnerability. */
+  var vuln=(1+Math.min(1.85,Math.max(0,S.zoneIdx-2)*.20))*(1-def)*exposed;
+  var amt=Math.max(1,Math.round(raw*vuln-k.armor));
+  if(k.shield>0){
+    var absorbed=Math.min(k.shield,amt);k.shield-=absorbed;amt-=absorbed;
+    addFloat(KNIGHT_X+24,GROUND-158,"Shield -"+Math.round(absorbed),"#a5d8ff",14);
+    if(amt<=0)return;
+  }
+  k.hp-=amt;k.flash=.18;S.shake=Math.max(S.shake,5);sfx.hurt();
+  addFloat(KNIGHT_X+6,GROUND-162,"-"+amt,type==="aoe"?"#ffb37a":"#ff8a7a",18);
+  burst(KNIGHT_X+16,GROUND-90,"#ff8a7a",8,90);
+  if(k.hp<=0)knightFatalCheck();
+}
+function hurtCompanion(key,amt){
+  var c=S[key]; if(!c.joined||c.hp<=0)return;
+  c.hp=Math.max(0,c.hp-amt);c.flash=.18;
+  addFloat(companionX(key),GROUND-158,"-"+Math.round(amt),"#ffb3a7",13);
+  if(c.hp<=0)addFloat(companionX(key),GROUND-150,key.toUpperCase()+" DOWN!","#ff8a7a",15);
+}
+function companionX(key){
+  var order=["priest","archer","mage"],idx=0;
+  for(var i=0;i<order.length;i++){if(S[order[i]].joined){idx++;if(order[i]===key)return KNIGHT_X-idx*62;}}
+  return KNIGHT_X-62;
+}
+
+/* ================= Story =================
+   A simple dialogue queue drives the plot. Lines may carry a scene
+   ("palace" / "revive" / "ending") drawn full-screen on the canvas;
+   without a scene the frozen battlefield shows behind the text box. */
+function L(who,text,scene){return {who:who,text:text,scene:scene||null};}
+var INTRO=[
+ L("KING","High Priest, summon a hero! The Demon King has stolen my daughter, Princess Lina!","palace"),
+ L("HIGH PRIEST","By the Light that watches over this kingdom... come forth, brave soul!","palace"),
+ L("KNIGHT","...Where am I? A palace? A king?","palace"),
+ L("KING","Knight, please — save Lina. No one in my kingdom can reach the Demon King's castle.","palace"),
+ L("KNIGHT","Then I will go. I will bring your daughter home. You have my sword.","palace"),
+ L("HIGH PRIEST","First, go to the village. Aria, a priest of the Light, is trapped there. She will aid you.","palace")
+];
+var ENTRY_DIALOGUE={
+ 2:[L("ARIA","Past the farmland lies the wilderness. Wolves, bandits... and things that shoot from far away."),
+    L("KNIGHT","Stay behind my shield, Aria. We cross it together.")],
+ 3:[L("ARIA","Listen — someone is calling from the forest! That voice... an elf?"),
+    L("KNIGHT","Then we hurry. No one stays in a cage on my road.")],
+ 4:[L("SYLVA","Smoke on the wind. The Fire Land. A dragon nests there — and I hear an old man swearing at it."),
+    L("KNIGHT","An old mage, if the stories are true. We are getting him out.")],
+ 11:[L("OLD BRAM","There it is. The Demon King's palace. Lina is inside, Knight."),
+     L("SYLVA","Arrows ready. Whatever comes, it comes through us first."),
+     L("ARIA","The Light is with us. Lead on, Knight."),
+     L("PRINCESS LINA","...Is someone there? Please — hurry!")]
+};
+var BOSS_INTRO={
+ ogre:[L("ARIA","Help! The ogre locked me in this cage!"),L("VILLAGE OGRE","Knight meat! Ogre smash! Watch my CLUB SLAM!")],
+ scarecrow:[L("SCARECROW KING","My fields! My crows! Get off my land!"),L("ARIA","It calls crows to fight for it — clear the flock, Knight!")],
+ skeleton:[L("SKELETON CAPTAIN","The wilderness belongs to the dead. Bone Volley, fire!"),L("KNIGHT","Aria, behind me!")],
+ spider:[L("SYLVA","Careful! The Spider Queen's web slows your sword arm!"),L("SPIDER QUEEN","Sssuch a pretty knight... stay for dinner.")],
+ dragon:[L("OLD BRAM","About time! This dragon has kept me in a cage for a week!"),L("EMBER DRAGON","Old mage is mine. Knight is... roasted.")],
+ slime:[L("SWAMP HORROR","Blub. Acid rain. Blub blub."),L("SYLVA","It melts armor, Knight. Kill it fast or heal through it.")],
+ golem:[L("OLD BRAM","A sand golem. It shields itself — save your big single hits for when the shield drops.")],
+ yeti:[L("FROST YETI KING","Warm little humans. Freeze!"),L("ARIA","Its Frost Nova can freeze us all — brace!")],
+ ghost:[L("WAILING BANSHEE","Leave... leave... or hear my Death Wail..."),L("OLD BRAM","Cover your ears, Aria. It silences healers.")],
+ crystal:[L("OLD BRAM","Crystal golem. Shards everywhere — and a shield like the sand one.")],
+ darkknight:[L("STORM WARLORD","The Demon King pays well for dead heroes."),L("KNIGHT","Then you will die poor.")],
+ demonking:[L("DEMON KING","So. The summoned knight, and his little band of rescued strays."),
+            L("PRINCESS LINA","Knight! You really came!"),
+            L("KNIGHT","Step away from the Princess. This ends now.")]
+};
+var RESCUE_DIALOGUE={
+ priest:[L("ARIA","Thank the Light! I am Aria, a human priest. My heals and shields are yours, Knight."),
+         L("KNIGHT","Then walk with me, Aria. The road to the Demon King is long."),
+         L("ARIA","Gladly. You cannot heal yourself, Knight — stay behind your shield and I will keep you standing.")],
+ archer:[L("SYLVA","Finally! Sylva, elf archer of the forest. My bow is yours."),
+         L("KNIGHT","We could use arrows. The monsters ahead shoot back."),
+         L("SYLVA","Then I shoot first. Multishot for crowds, heavy arrows for bosses — your call.")],
+ mage:[L("OLD BRAM","The dragon is dead? Wonderful. I am Bram — old, human, and very good at explosions."),
+       L("OLD BRAM","One catch: I can master only ONE school now. Fire for raw damage, or Ice to slow and freeze the small ones."),
+       L("OLD BRAM","Bosses shrug off control, mind you — no slowing, no freezing them. Choose, Knight.")]
+};
+var ENDING=[
+ L("PRINCESS LINA","You came for me... all of you. Thank you.","ending"),
+ L("KNIGHT","Your father is waiting, Princess. Let's go home.","ending"),
+ L("KING","Lina! My daughter! Knight — this kingdom owes you everything.","palace"),
+ L("PRINCESS LINA","Father, these heroes rescued each other, all the way to me.","palace"),
+ L("HIGH PRIEST","The Light chose well. Rest now, heroes. The story is complete.","palace")
+];
+function reviveLines(stats){
+  return [
+   L("NARRATOR",stats,"revive"),
+   L("KING","High Priest! Bring him back — Lina still waits for her knight!","revive"),
+   L("HIGH PRIEST","By the Light... rise, Knight. Rise and try again.","revive"),
+   L("KNIGHT","...I died? Then I go again. Smarter this time.","revive"),
+   L("KING","Go. Rescue Aria in the village, gather your companions, and save my daughter.","revive")
+  ];
+}
+function playDialogue(lines,onDone){
+  S.dialogue={lines:lines,idx:0,onDone:onDone||null};
+  S.mode="story";
+  showDialogueLine();
+}
+function showDialogueLine(){
+  var d=S.dialogue;if(!d)return;
+  var line=d.lines[d.idx];
+  S.storyScene=line.scene||null;
+  $("dlgWho").textContent=line.who;
+  $("dlgText").textContent=line.text;
+  $("dlgNext").textContent=d.idx>=d.lines.length-1?"CONTINUE ▶":"NEXT ▶";
+  $("dialogue").classList.add("on");
+  beep(740,.07,"triangle",.03);
+}
+function advanceDialogue(skipAll){
+  var d=S.dialogue;if(!d)return;
+  if(!skipAll&&d.idx<d.lines.length-1){d.idx++;showDialogueLine();return;}
+  var cb=d.onDone;
+  S.dialogue=null;S.storyScene=null;
+  $("dialogue").classList.remove("on");
+  if(cb)cb();
+}
+function resumePlay(){
+  S.mode="playing";updateHUD();
+  if(S.pendingLevels>0&&!S.knight.dead)showLevelUp();
+}
+
+/* ================= Spawning & flow ================= */
+function pickMobKind(){
+  var z=zone(),kind=pick(z.mobs);
+  /* guarantee a melee/ranged mix once the party can answer both */
+  if(S.zoneIdx>=1&&S.enemies.length){
+    var hasRanged=S.enemies.some(function(e){return e.role==="ranged";});
+    var hasMelee=S.enemies.some(function(e){return e.role==="melee";});
+    var rangedKinds=z.mobs.filter(function(k){return mobRole(k)==="ranged";});
+    var meleeKinds=z.mobs.filter(function(k){return mobRole(k)==="melee";});
+    if(!hasRanged&&rangedKinds.length&&Math.random()<.75)kind=pick(rangedKinds);
+    else if(!hasMelee&&meleeKinds.length&&Math.random()<.6)kind=pick(meleeKinds);
+  }
+  return kind;
+}
+function spawnMob(kindOverride,xOverride,summoned){
+  var z=zone(),kind=kindOverride||pickMobKind(),base=MOB[kind],m=scaleMul();
+  var role=mobRole(kind);
+  var hpMul=role==="ranged"?.76:.82;
+  var dmgMul=role==="ranged"?1.16:1.62;
+  S.enemies.push({kind:kind,name:base.name,role:role,
+    x:xOverride!==undefined?xOverride:W+36+rnd(0,36),
+    y:GROUND-(base.fly?rnd(58,92):0),
+    hp:Math.round(base.hp*m*hpMul),maxHp:Math.round(base.hp*m*hpMul),
+    dmg:Math.max(1,Math.round(base.dmg*(1+S.zoneIdx*.06)*(1+Math.max(0,S.zoneIdx-7)*.11)*dmgMul)),
+    xp:Math.round(base.xp*(1.24+S.zoneIdx*.46)),
+    spd:base.spd*(1.18-S.zoneIdx*.015)*(role==="melee"?1.22:1)*rnd(.9,1.1),scale:base.scale,fly:!!base.fly,boss:false,
+    summoned:!!summoned,shield:0,
+    atkInt:role==="ranged"?rnd(1.35,1.7):rnd(1.05,1.35),
+    aoeT:rnd(2.5,4.5),state:"approach",t:rnd(.6,1.2),flash:0,phase:rnd(0,6),
+    slow:0,slowT:0,freeze:0,burn:0,burnT:0,poison:0,poisonT:0,dotT:0});
+}
+function maxConcurrent(){return Math.min(11,4+Math.floor((S.zoneIdx+2)/2)+Math.max(0,S.zoneIdx-8)+(S.zoneIdx>=8?1:0));}
+var BOSS_RANGED_NORMAL={scarecrow:1,spider:1,dragon:1,slime:1,ghost:1,demonking:1};
+function spawnBoss(){
+  var b=zone().boss;S.bossSpawned=true;
+  var e={kind:b.kind,name:b.name,role:BOSS_RANGED_NORMAL[b.kind]?"ranged":"melee",
+    x:W+84,y:GROUND,hp:b.hp,maxHp:b.hp,dmg:b.dmg,xp:b.xp,
+    spd:54,scale:b.kind==="dragon"?1.65:1.55,fly:b.kind==="dragon"||b.kind==="ghost",
+    boss:true,final:!!b.final,captive:b.captive||null,summoned:false,shield:0,
+    skill:b.skill,skillType:b.skillType,skillCd:b.skillCd,skillT:6.5,skillCount:0,summonKind:b.summonKind,summonN:b.summonN,
+    atkInt:b.atkInt||1.6,enrageT:0,enrage:0,enrageAt:b.enrageAt||25,baseDmg:b.dmg,immuneT:0,
+    state:"approach",t:1.2,flash:0,phase:0,slow:0,slowT:0,freeze:0,
+    burn:0,burnT:0,poison:0,poisonT:0,dotT:0};
+  if(e.fly)e.y=GROUND-70;
+  S.enemies.push(e);S.boss=e;
+  showBanner("⚠ BOSS ⚠",b.name+" · Skill: "+b.skill+" · Enrage in "+(b.enrageAt||25)+"s!");
+  sfx.boss();updateHUD();
+}
+/* ---- Boss skills: every boss has a normal attack AND a named skill ---- */
+function bossCastProjectile(e,mult,delay,magic,color){
+  S.enemyProjs.push({x:e.x-40*e.scale,y:e.y-96*e.scale,
+    tx:KNIGHT_X+18,ty:GROUND-92,t:-(delay||0),dur:.62,
+    dmg:e.dmg*(mult||1),magic:!!magic,color:color||"#ff8ac2",attacker:e,kind:"boss"});
+}
+function bossAoEParty(e,mult,label,color){
+  if(e.burnT>0)mult*=.72; /* scorched boss hits softer */
+  addFloat(e.x,e.y-210,label+"!",color||"#ff8a7a",20);
+  burst(KNIGHT_X+30,GROUND-70,color||"#ff8a7a",26,190);
+  S.shake=Math.max(S.shake,8);sfx.boom();
+  hurtKnight(e.dmg*mult,e,"aoe");
+  ["priest","archer","mage"].forEach(function(m){hurtCompanion(m,Math.round(e.dmg*mult*.47));});
+}
+function bossSkill(e){
+  e.skillCount++;
+  var label=e.skill;
+  switch(e.skillType){
+    case "slam": bossAoEParty(e,1.65,"CLUB SLAM","#d9c08d");break;
+    case "summon": {
+      addFloat(e.x,e.y-210,label+"!","#ffd94d",18);sfx.boss();
+      for(var i=0;i<(e.summonN||2);i++)spawnMob(e.summonKind,W+60+i*70,true);
+      break;}
+    case "volley":
+      addFloat(e.x,e.y-210,label+"!","#e8f0fa",18);
+      bossCastProjectile(e,.82,0,true,"#e8f0fa");
+      bossCastProjectile(e,.82,.22,true,"#c4a6ff");
+      bossCastProjectile(e,.82,.44,true,"#8ce0ff");
+      break;
+    case "web":
+      addFloat(e.x,e.y-210,"WEB TRAP!","#e8f0fa",18);
+      S.debuffs.knightSlowT=4.5;
+      burst(KNIGHT_X+16,GROUND-80,"#e8f0fa",22,120);
+      hurtKnight(e.dmg*.8,e,"aoe");
+      spawnMob("spider",W+70,true);
+      break;
+    case "breath":
+      bossAoEParty(e,1.4,"FIRE BREATH","#ff8a3d");
+      S.debuffs.dotT=4;S.debuffs.dotDps=Math.round(e.dmg*.16);
+      break;
+    case "acid":
+      bossAoEParty(e,1.22,"ACID RAIN","#5eead4");
+      S.debuffs.dotT=5;S.debuffs.dotDps=Math.round(e.dmg*.15);
+      break;
+    case "shield":
+      e.shield=Math.round(e.maxHp*.09);
+      addFloat(e.x,e.y-210,label+"!","#a5d8ff",18);sfx.heal();
+      burst(e.x,e.y-90,"#a5d8ff",24,150);
+      break;
+    case "frost":
+      bossAoEParty(e,1.18,"FROST NOVA","#a5f3fc");
+      S.debuffs.freezeT=1.2;S.debuffs.knightSlowT=3.5;
+      break;
+    case "wail":
+      bossAoEParty(e,1.15,"DEATH WAIL","#c4a6ff");
+      S.debuffs.silenceT=2.4;
+      addFloat(companionX("priest"),GROUND-180,"SILENCED!","#c4a6ff",15);
+      break;
+    case "chain": {
+      addFloat(e.x,e.y-210,"CHAIN LIGHTNING!","#ffe066",18);beep(1500,.25,"sawtooth",.05,-900);
+      var px=e.x-50,py=e.y-110;
+      [null,"priest","archer","mage"].forEach(function(m,i){
+        var tx=m?companionX(m):KNIGHT_X,ty=GROUND-96;
+        S.parts.push({x:tx,y:ty,vx:0,vy:0,t:0,life:.26,color:"#ffe066",size:5,bolt:{x1:px,y1:py}});
+        px=tx;py=ty;
+        if(m)hurtCompanion(m,Math.round(e.dmg*.54));else hurtKnight(e.dmg*1.18,e,"aoe");
+      });
+      break;}
+    case "demonking":
+      if(e.skillCount%2===1){
+        bossAoEParty(e,1.45,"HELLFIRE","#ff6a1f");
+        S.debuffs.dotT=4;S.debuffs.dotDps=Math.round(e.dmg*.15);
+      }else{
+        addFloat(e.x,e.y-210,"RISE, MY DEMONS!","#ff8ac2",18);sfx.boss();
+        spawnMob("imp",W+60,true);spawnMob("demon",W+140,true);
+      }
+      break;
+    default: bossAoEParty(e,1.3,label,"#ff8a7a");
+  }
+}
+function showBanner(big,sub){
+  $("bannerBig").firstChild.textContent=big;
+  $("bannerSub").textContent=sub||"";
+  $("banner").classList.add("on");S.bannerT=2.4;
+}
+function enterZone(first){
+  var z=zone();
+  S.killsInZone=0;S.bossSpawned=false;S.bossIntroDone=false;S.boss=null;S.spawnT=first?1.2:3.0;
+  S.enemyProjs=[];
+  if(S.priest.guardian>0)S.priest.guardianReady=true;
+  ["priest","archer","mage"].forEach(function(m){if(S[m].joined&&S[m].hp<=0)S[m].hp=Math.round(S[m].maxHp*.5);});
+  showBanner((S.zoneIdx+1)+". "+z.name.toUpperCase(),z.sub);
+  updateHUD();
+  var lines=!first&&ENTRY_DIALOGUE[S.zoneIdx];
+  if(lines)playDialogue(lines,resumePlay);
+  else resumePlay();
+}
+function bossDefeated(e){
+  S.kills++;S.bossKills++;S.zonesCleared=S.zoneIdx+1;S.boss=null;
+  S.enemyProjs=[];
+  /* the boss's remaining minions flee — they do not follow you
+     into the next zone and spike its opening seconds */
+  S.enemies.forEach(function(en){if(en!==e){en.dead=true;en.hp=0;}});
+  burst(e.x,e.y-90,"#ffd94d",42,220);S.shake=10;sfx.boom();
+  gainXP(e.xp);
+  if(e.final){S.cleared=true;S.mode="won";setTimeout(victory,900);return;}
+  /* No rest-heal for the Knight — Aria heals him on the road.
+     His sword grows a little on its own; damage is never bought. */
+  S.knight.maxHp+=30;S.knight.atk+=2;
+  ["priest","archer","mage"].forEach(function(m){if(S[m].joined){S[m].maxHp+=68;S[m].hp=Math.min(S[m].maxHp,S[m].hp+S[m].maxHp*.45);}});
+  /* Heroes also grow on the road — but only in what they trained:
+     baseline power rises per boss slain for skills already bought,
+     so a hero who received fewer points still pulls weight late,
+     while a skewed build gets no free patch for its missing half. */
+  if(S.archer.joined&&(S.stacks.a_dmg||0)>0)S.archer.dmg+=17;
+  if(S.mage.joined&&S.mage.school&&((S.stacks.f_fireball||0)>0||(S.stacks.i_frostbolt||0)>0))S.mage.fb+=24;
+  if(S.mage.joined&&S.mage.missile>0)S.mage.missile+=14;
+  if(S.mage.joined&&S.mage.chain>0)S.mage.chain+=15;
+  if(S.priest.joined&&(S.stacks.p_heal||0)>0)S.priest.heal+=25;
+  if(S.priest.joined&&(S.stacks.p_pom||0)>0)S.priest.pom+=46;
+  var captive=e.captive;
+  S.zoneIdx++;
+  if(captive&&!S[captive].joined){
+    S[captive].joined=true;
+    /* late joiners arrive seasoned, not as Level-1 recruits: baseline
+       HP/damage matches the road the party has already travelled */
+    if(captive==="priest"){S.priest.maxHp+=80;}
+    if(captive==="archer"){S.archer.dmg+=38;S.archer.maxHp+=230;}
+    if(captive==="mage"){S.mage.maxHp+=280;}
+    S[captive].hp=S[captive].maxHp;
+    sfx.level();
+    setTimeout(function(){
+      playDialogue(RESCUE_DIALOGUE[captive],function(){
+        if(captive==="mage"&&!S.mage.school)
+          showMageSchoolChoice(function(){enterZone(false);});
+        else enterZone(false);
+      });
+    },650);
+    S.mode="rescue";
+  }else{
+    enterZone(false);S.spawnT=4.8; /* breathing room before next zone's monsters */
+  }
+  updateHUD();
+}
+function fmtTime(sec){
+  sec=Math.max(0,Math.floor(sec));
+  var m=Math.floor(sec/60),s=sec%60;
+  return m+":"+(s<10?"0":"")+s;
+}
+function endStatsHTML(){
+  var heroes=1+(S.priest.joined?1:0)+(S.archer.joined?1:0)+(S.mage.joined?1:0);
+  return '<div class="stat"><div class="v">'+fmtTime(S.runTime)+'</div><div class="k">RUN TIME</div></div>'+
+    '<div class="stat"><div class="v">'+(S.zoneIdx+1)+' / 12</div><div class="k">ZONE REACHED</div></div>'+
+    '<div class="stat"><div class="v">'+S.kills+'</div><div class="k">KILLS</div></div>'+
+    '<div class="stat"><div class="v">'+S.level+'</div><div class="k">LEVEL</div></div>'+
+    '<div class="stat"><div class="v">'+S.bossKills+'</div><div class="k">BOSSES SLAIN</div></div>'+
+    '<div class="stat"><div class="v">'+heroes+' / 4</div><div class="k">HEROES</div></div>';
+}
+/* Death is not the end: the King has the High Priest revive the Knight
+   in the palace, then the whole journey restarts from Level 1. */
+function gameOver(){
+  S.mode="dead";S.knight.dead=true;S.shake=12;sfx.die();
+  burst(KNIGHT_X,GROUND-80,"#c9d8f5",30,170);
+  var stats="You fell in the "+zone().name+" — Level "+S.level+", "+S.kills+
+    " kills, "+fmtTime(S.runTime)+". The palace bells toll...";
+  setTimeout(function(){
+    playDialogue(reviveLines(stats),function(){startGame(true);});
+  },1200);
+}
+function victory(){
+  sfx.level();
+  for(var i=0;i<5;i++)setTimeout(function(){burst(rnd(60,420),rnd(180,420),pick(["#ffd94d","#ff8ac2","#8ce0ff","#a7f3a0"]),26,200);},i*260);
+  playDialogue(ENDING,function(){
+    S.mode="won";
+    $("endTitle").textContent="🏆 THE END";
+    $("endText").textContent="Princess Lina is home, the Demon King is dead, and four heroes who rescued each other stand in the palace. Clear time "+fmtTime(S.runTime)+".";
+    $("endStats").innerHTML=endStatsHTML();
+    $("endScreen").classList.add("on");
+  });
+}
+function startGame(skipIntro){
+  var muted=S.muted;
+  S=newState();S.muted=muted;
+  ["startScreen","endScreen","levelScreen"].forEach(function(id){$(id).classList.remove("on");});
+  $("dialogue").classList.remove("on");
+  beep(523,.15,"triangle",.06);
+  if(skipIntro){
+    /* revived in the palace — straight back to the village, all reset */
+    enterZone(true);
+    showBanner("RISE, KNIGHT","A new journey begins — rescue Aria!");
+  }else{
+    S.mode="story";
+    playDialogue(INTRO,function(){enterZone(true);});
+  }
+  updateHUD();
+}
+
+/* ================= Party AI ================= */
+function partyUpdate(dt){
+  var k=S.knight,e=frontEnemy();
+  var p=S.priest;
+  if(p.resurrectT>0)p.resurrectT-=dt; /* cooldown ticks even while frozen */
+  if(S.debuffs.freezeT>0)return; /* Frost Nova froze the whole party */
+  /* Priest — the Knight's ONLY source of healing. Group healing is
+     her identity: every Heal splashes, Prayer of Mending and Divine
+     Hymn cover the whole party, and Resurrection brings back a
+     fallen Archer/Mage (40s cooldown, -7s per extra rank). */
+  if(p.joined&&p.hp>0&&S.debuffs.silenceT<=0){
+    if(p.resurrect>0&&p.resurrectT<=0){
+      var fallen=["archer","mage"].filter(function(m){return S[m].joined&&S[m].hp<=0;})[0];
+      if(fallen){
+        var c=S[fallen];
+        c.hp=Math.round(c.maxHp*(.45+.10*(p.resurrect-1)));
+        p.resurrectT=Math.max(19,40-7*(p.resurrect-1));
+        p.cast=.7;
+        addFloat(companionX(fallen),GROUND-190,"RESURRECTION!","#ffd1e8",19);
+        addFloat(companionX(fallen),GROUND-164,fallen.toUpperCase()+" RISES!","#fff3b0",14);
+        burst(companionX(fallen),GROUND-90,"#ffd1e8",34,170);
+        burst(companionX(fallen),GROUND-90,"#fff3b0",18,120);
+        sfx.level();
+      }
+    }
+    p.healT-=dt;
+    if(p.healT<=0){p.healT=p.healInt;
+      if(k.hp<k.maxHp*.97){p.cast=.45;healKnight(p.heal,true);sfx.heal();
+        burst(KNIGHT_X,GROUND-110,"#ffd1e8",8,60);
+        ["priest","archer","mage"].forEach(function(m){
+          if(S[m].joined&&S[m].hp>0)
+            S[m].hp=Math.min(S[m].maxHp,S[m].hp+p.heal*.02);});}}
+    if(p.shieldAmt>0){p.shieldT-=dt;
+      if(p.shieldT<=0){p.shieldT=8;if(k.shield<p.shieldAmt){k.shield=p.shieldAmt;p.cast=.4;
+        addFloat(KNIGHT_X,GROUND-185,"Power Word: Shield","#a5d8ff",13);}}}
+    if(p.renew>0)healKnight(p.renew*dt,false);
+    if(p.pom>0){p.pomT-=dt;if(p.pomT<=0){p.pomT=7;p.cast=.4;
+      healKnight(p.pom*.005,true); /* group heal is weak on the tank */
+      ["priest","archer","mage"].forEach(function(m){if(S[m].joined&&S[m].hp>0)S[m].hp=Math.min(S[m].maxHp,S[m].hp+p.pom);});
+      addFloat(companionX("priest"),GROUND-160,"Prayer of Mending","#ffd1e8",13);}}
+    if(p.nova>0){p.novaT-=dt;if(p.novaT<=0&&S.enemies.length){p.novaT=9;p.cast=.5;
+      burst(KNIGHT_X+40,GROUND-80,"#fff3b0",26,190);sfx.heal();healKnight(p.nova*.01,true);
+      ["priest","archer","mage"].forEach(function(m){
+        if(S[m].joined&&S[m].hp>0)S[m].hp=Math.min(S[m].maxHp,S[m].hp+p.nova*.6);});
+      S.enemies.slice().forEach(function(en){damageEnemy(en,p.nova,{aoe:true,color:"#fff3b0",pcolor:"#fff3b0"});});}}
+    if(p.smite>0){p.smiteT-=dt;
+      var smiteTgt=e; /* front line only — ranged monsters hide behind melee */
+      if(p.smiteT<=0&&smiteTgt){p.smiteT=3.4;p.cast=.4;
+      S.projs.push({kind:"smite",x:companionX("priest")+16,y:GROUND-118,tx:smiteTgt.x,ty:smiteTgt.y-70,t:0,dur:.32,dmg:p.smite,target:smiteTgt});}}
+    if(p.hymn>0){p.hymnT-=dt;if(p.hymnT<=0){p.hymnT=18;p.cast=.6;
+      healKnight(p.hymn*.005,true);
+      ["priest","archer","mage"].forEach(function(m){
+        if(S[m].joined&&S[m].hp>0)S[m].hp=Math.min(S[m].maxHp,S[m].hp+p.hymn*.8);});
+      addFloat(companionX("priest"),GROUND-170,"♪ Divine Hymn","#ffd1e8",15);sfx.heal();}}
+  }
+  /* Archer — unchanged */
+  var a=S.archer;
+  if(a.joined&&a.hp>0){
+    a.t-=dt;
+    if(a.t<=0&&e&&e.x<W+40){a.t=a.int;a.cast=.16;
+      var targets=sortedEnemies();
+      for(var i=0;i<=a.multi&&i<targets.length;i++){
+        var tgt=targets[i];
+        if(a.pierce>0){
+          /* piercing arrow: flies dead straight through the line of
+             monsters and only disappears off the right edge */
+          S.projs.push({kind:"pierceArrow",x:companionX("archer")+34,y:tgt.y-64,
+            vx:640,t:-i*.09,dur:9,dmg:a.dmg*rnd(.9,1.1),explode:a.explode,
+            poison:a.poison,crit:Math.random()<a.crit,hits:0,maxHits:1+a.pierce,hitList:[]});
+        }else{
+          S.projs.push({kind:"arrow",x:companionX("archer")+18,y:GROUND-112-i*7,tx:tgt.x,ty:tgt.y-64,t:-i*.09,dur:.38,
+            dmg:a.dmg*rnd(.9,1.1),target:tgt,pierce:0,explode:a.explode,poison:a.poison,crit:Math.random()<a.crit});
+        }
+      }
+      beep(1000,.07,"sine",.02,-500);
+    }
+  }
+  /* Mage — Fire: Fireball (AoE) + Pyroblast (single) + Meteor (AoE).
+     Ice: Frostbolt (single) + Ice Lance (single) + Blizzard (AoE),
+     with slow/freeze on small monsters only. */
+  var m=S.mage;
+  if(m.joined&&m.hp>0&&m.school){
+    var ice=m.school==="ice";
+    m.t-=dt;
+    if(m.t<=0&&e&&e.x<W+40){m.t=m.fbInt;m.cast=.45;
+      addFx(ice?"castice":"castfire",companionX("mage")+29,GROUND-132,{life:.4,r:30});
+      if(ice){beep(1150,.14,"sine",.035,-500);snowBurst(companionX("mage")+29,GROUND-132,6,50);
+        S.projs.push({kind:"frostbolt",x:companionX("mage")+16,y:GROUND-122,tx:e.x,ty:e.y-62,t:0,dur:.45,
+          dmg:m.fb,target:e});}
+      else{sfx.fire();emberBurst(companionX("mage")+29,GROUND-132,7,60);
+        S.projs.push({kind:"fireball",x:companionX("mage")+16,y:GROUND-122,tx:e.x,ty:e.y-62,t:0,dur:.55,
+          dmg:m.fb,target:e,burn:m.burn,explode:m.explode});}}
+    if(m.chain>0){m.chainT-=dt;
+      if(m.chainT<=0&&S.enemies.length){m.chainT=ice?3.2:3.9;m.cast=.45;
+        addFx(ice?"castice":"castfire",companionX("mage")+29,GROUND-132,{life:.5,r:40});
+        if(ice){
+          beep(900,.3,"sine",.04,-350);
+          addFloat(companionX("mage"),GROUND-172,"❄ BLIZZARD!","#a5f3fc",18);
+          S.enemies.slice().forEach(function(en){
+            addFx("blizzard",en.x,en.y,{life:.75,r:56});
+            snowBurst(en.x,en.y-110,12,80);
+            damageEnemy(en,m.chain,{aoe:true,color:"#a5f3fc",pcolor:"#a5f3fc"});
+            if(!en.dead)applyChill(en,.7);
+          });
+        }else{
+          sfx.boom();S.shake=Math.max(S.shake,6);
+          addFloat(companionX("mage"),GROUND-172,"☄ METEOR!","#ffb37a",18);
+          S.enemies.slice().forEach(function(en){
+            addFx("meteor",en.x,en.y-56,{life:.55,r:62});
+            emberBurst(en.x,en.y-60,12,150);
+            damageEnemy(en,m.chain,{aoe:true,color:"#ffb37a",pcolor:"#ff8a3d"});
+            if(!en.dead&&m.burn>0){en.burn=m.burn;en.burnT=3.5;}
+          });
+        }}}
+    if(m.missile>0){m.missileT-=dt;
+      var misTgt=(S.boss&&!S.boss.dead)?S.boss:e;
+      if(m.missileT<=0&&misTgt&&misTgt.x<W+40){m.missileT=ice?2.3:2.6;m.cast=.4;
+        addFx(ice?"castice":"castfire",companionX("mage")+29,GROUND-132,{life:.45,r:38});
+        addFloat(companionX("mage"),GROUND-172,ice?"❄ ICE LANCE!":"🔥 PYROBLAST!",ice?"#67e8f9":"#ffb37a",16);
+        S.projs.push({kind:ice?"lance":"pyro",x:companionX("mage")+16,y:GROUND-126,tx:misTgt.x,ty:misTgt.y-70,
+          t:0,dur:.5,dmg:m.missile,target:misTgt,burn:m.burn});
+        beep(ice?1400:520,.16,"sine",.035,ice?-600:500);}}
+    if(ice&&m.iceShield>0){m.iceT-=dt;
+      if(m.iceT<=0){m.iceT=7;if(k.shield<m.iceShield){k.shield=m.iceShield;
+        addFx("ringice",KNIGHT_X+16,GROUND+6,{life:.6,r:64});snowBurst(KNIGHT_X+16,GROUND-90,10,70);
+        addFloat(KNIGHT_X,GROUND-185,"❄ Ice Barrier","#a5f3fc",14);}}}
+  }
+}
+/* Ice control: slow + freeze chance on SMALL monsters only.
+   Bosses cannot be controlled — no slow, no freeze, ever. */
+function applyChill(en,chanceScale){
+  if(en.boss){
+    if(!en.immuneT||en.immuneT<=0){en.immuneT=2.5;
+      addFloat(en.x,en.y-205,"CONTROL IMMUNE","#a5f3fc",13);}
+    return;
+  }
+  en.slow=Math.max(en.slow||0,Math.min(.58,.14+.12*S.mage.frost));
+  en.slowT=2.8;
+  var chance=(.05+.07*S.mage.frost)*(chanceScale||1);
+  if(Math.random()<chance){
+    en.freeze=Math.max(en.freeze,1.15);
+    addFloat(en.x,en.y-152,"❄ FROZEN!","#a5f3fc",18);
+    iceExplosion(en.x,en.y-64,false);
+  }else{
+    snowBurst(en.x,en.y-70,5,60);
+  }
+}
+function projUpdate(dt){
+  for(var i=S.projs.length-1;i>=0;i--){
+    var pr=S.projs[i];pr.t+=dt;
+    if(pr.t<0)continue;
+    if(pr.kind==="pierceArrow"){
+      pr.x+=pr.vx*dt;
+      var line=sortedEnemies();
+      for(var li=0;li<line.length;li++){
+        var en2=line[li];
+        if(pr.hitList.indexOf(en2)>=0)continue;
+        if(pr.x>=en2.x-20&&pr.x<=en2.x+34&&Math.abs((en2.y-64)-pr.y)<82){
+          pr.hitList.push(en2);
+          if(pr.hits<pr.maxHits){
+            var pAmt=pr.dmg*(pr.crit?1.9:1)*Math.pow(.7,pr.hits);
+            damageEnemy(en2,pAmt,{crit:pr.crit,single:true,color:"#d9f99d"});
+            if(pr.poison>0&&!en2.dead){en2.poison=pr.poison;en2.poisonT=4;}
+            if(pr.hits===0&&pr.explode>0){burst(pr.x,pr.y,"#ffb37a",12,120);
+              S.enemies.slice().forEach(function(en3){if(en3!==en2&&Math.abs(en3.x-pr.x)<92)damageEnemy(en3,pr.explode,{aoe:true,color:"#ffb37a"});});}
+            pr.hits++;
+          }
+        }
+      }
+      if(pr.x>W+56)S.projs.splice(i,1); /* gone only once off screen */
+      continue;
+    }
+    var f=pr.t/pr.dur;
+    if(pr.target&&!pr.target.dead){pr.tx=pr.target.x;pr.ty=pr.target.y-64;}
+    if(f>=1){
+      S.projs.splice(i,1);
+      var tgt=pr.target;
+      if(pr.kind==="pierceArrow"){
+      /* dead-straight arrow with speed lines, tip glowing */
+      ctx.strokeStyle="rgba(217,249,157,.55)";ctx.lineWidth=3;ctx.lineCap="round";
+      ctx.beginPath();ctx.moveTo(pr.x-58,pr.y-7);ctx.lineTo(pr.x-26,pr.y-7);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(pr.x-66,pr.y+7);ctx.lineTo(pr.x-30,pr.y+7);ctx.stroke();
+      R(pr.x-30,pr.y-2.4,52,4.8,"#8a5c2c");
+      POLY([pr.x+20,pr.y-6,pr.x+40,pr.y,pr.x+20,pr.y+6],"#e8f0fa");
+      DISC(pr.x+38,pr.y,4,"#d9f99d",null);
+      POLY([pr.x-30,pr.y,pr.x-44,pr.y-9,pr.x-38,pr.y],"#ffffff",null);
+      POLY([pr.x-30,pr.y,pr.x-44,pr.y+9,pr.x-38,pr.y],"#e0788a",null);
+    }else if(pr.kind==="arrow"){
+        if(tgt&&!tgt.dead){
+          var amt=pr.dmg*(pr.crit?1.9:1);
+          damageEnemy(tgt,amt,{crit:pr.crit,single:true,color:"#d9f99d"});
+          if(pr.poison>0&&!tgt.dead){tgt.poison=pr.poison;tgt.poisonT=4;}
+          if(pr.explode>0){burst(pr.tx,pr.ty,"#ffb37a",12,120);
+            S.enemies.slice().forEach(function(en){if(en!==tgt&&Math.abs(en.x-pr.tx)<92)damageEnemy(en,pr.explode,{aoe:true,color:"#ffb37a"});});}
+          if(pr.pierce>0){var idx=S.enemies.indexOf(tgt);
+            for(var j=1;j<=pr.pierce;j++){var behind=S.enemies[idx+j];
+              if(behind)damageEnemy(behind,amt*.7,{aoe:true,color:"#d9f99d"});}}
+        }
+      }else if(pr.kind==="fireball"){
+        sfx.boom();S.shake=Math.max(S.shake,5);
+        fireExplosion(pr.tx,pr.ty,pr.explode>0);
+        var radius=80+(pr.explode>0?34:0);
+        addFx("ring",pr.tx,GROUND+6,{life:.6,r:radius});
+        S.enemies.slice().forEach(function(en){
+          if(Math.abs(en.x-pr.tx)<=radius){
+            damageEnemy(en,en===tgt?pr.dmg+pr.explode:pr.dmg*.55+pr.explode*.7,{aoe:true,color:"#ffb37a",pcolor:"#ff8a3d"});
+            if(!en.dead&&pr.burn>0){en.burn=pr.burn;en.burnT=3.5;}
+          }
+        });
+      }else if(pr.kind==="smite"){
+        burst(pr.tx,pr.ty,"#fff3b0",14,120);
+        if(tgt&&!tgt.dead)damageEnemy(tgt,pr.dmg,{single:true,color:"#fff3b0",pcolor:"#fff3b0"});
+      }else if(pr.kind==="frostbolt"){
+        iceExplosion(pr.tx,pr.ty,false);
+        if(tgt&&!tgt.dead){damageEnemy(tgt,pr.dmg,{single:true,color:"#a5f3fc",pcolor:"#a5f3fc"});
+          if(!tgt.dead)applyChill(tgt,1);}
+      }else if(pr.kind==="pyro"){
+        sfx.boom();S.shake=Math.max(S.shake,7);fireExplosion(pr.tx,pr.ty,true);
+        if(tgt&&!tgt.dead){damageEnemy(tgt,pr.dmg,{single:true,color:"#ffb37a",pcolor:"#ff8a3d"});
+          if(!tgt.dead&&pr.burn>0){tgt.burn=pr.burn;tgt.burnT=3.5;}}
+      }else if(pr.kind==="lance"){
+        iceExplosion(pr.tx,pr.ty,true);
+        if(tgt&&!tgt.dead){damageEnemy(tgt,pr.dmg,{single:true,color:"#67e8f9",pcolor:"#67e8f9"});
+          if(!tgt.dead)applyChill(tgt,.8);}
+      }
+    }
+  }
+}
+function enemyProjUpdate(dt){
+  for(var i=S.enemyProjs.length-1;i>=0;i--){
+    var pr=S.enemyProjs[i];pr.t+=dt;
+    if(pr.t<0)continue;
+    if(pr.t/pr.dur>=1){
+      S.enemyProjs.splice(i,1);
+      if(S.knight.dead)continue;
+      burst(pr.tx,pr.ty,pr.color,pr.magic?18:9,130);
+      hurtKnight(pr.dmg,pr.attacker&&!pr.attacker.dead?pr.attacker:null,"ranged");
+      if(pr.magic){ /* magic splashes onto the whole party */
+        ["priest","archer","mage"].forEach(function(m){
+          hurtCompanion(m,Math.round(pr.dmg*.44));});
+        addFloat(KNIGHT_X,GROUND-196,"MAGIC SPLASH!","#ff8ac2",13);
+      }
+      if(S.mode!=="playing")return;
+    }
+  }
+}
+/* ================= Main update ================= */
+function update(dt){
+  S.time+=dt;
+  if(S.bannerT>0){S.bannerT-=dt;if(S.bannerT<=0)$("banner").classList.remove("on");}
+  S.floats=S.floats.filter(function(f){f.t+=dt;f.y-=42*dt;return f.t<1.15;});
+  S.parts=S.parts.filter(function(p){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=260*(p.grav===undefined?1:p.grav)*dt;if(p.shape==="snow")p.x+=Math.sin(S.time*6+p.y*.08)*22*dt;return p.t<p.life;});
+  S.fx=S.fx.filter(function(f){f.t+=dt;return f.t<f.life;});
+  if(S.shake>0)S.shake=Math.max(0,S.shake-26*dt);
+  /* the run clock counts the whole journey: dialogue + level choices too */
+  if(!S.paused&&["playing","story","levelup","rescue","won"].indexOf(S.mode)>=0)S.runTime+=dt;
+  if(S.mode!=="playing"||S.paused)return;
+
+  var k=S.knight,z=zone();
+  var list=sortedEnemies();
+  var engaged=list.some(function(en){return en.x<=KNIGHT_X+(en.boss?140:104);});
+  S.moving=!engaged;
+  if(S.moving){S.scroll+=134*dt;S.distance+=134*dt/10;S.walkPhase+=dt*9;}
+  else S.walkPhase+=dt*2;
+
+  /* debuffs */
+  var db=S.debuffs;
+  if(db.knightSlowT>0)db.knightSlowT-=dt;
+  if(db.silenceT>0)db.silenceT-=dt;
+  if(db.freezeT>0)db.freezeT-=dt;
+  if(db.dotT>0){db.dotT-=dt;db.dotTick-=dt;
+    if(db.dotTick<=0&&!k.dead){db.dotTick=1;
+      var dotDmg=Math.max(1,Math.round(db.dotDps*(1-k.defAoe)));
+      k.hp-=dotDmg;k.flash=.15;
+      addFloat(KNIGHT_X,GROUND-170,"-"+dotDmg+" burn","#ff8a3d",13);
+      if(k.hp<=0){knightFatalCheck();return;}
+    }}
+
+  /* spawning: packs grow with the zone (3 concurrent -> 7) */
+  if(!S.bossSpawned){
+    if(S.killsInZone>=z.need){
+      if(S.enemies.length===0&&S.pendingLevels===0&&!S.bossIntroDone){
+        S.bossIntroDone=true;
+        var intro=BOSS_INTRO[z.boss.kind]||[L(z.boss.name.toUpperCase(),"You shall not pass!")];
+        playDialogue(intro,function(){S.mode="playing";spawnBoss();});
+        return;
+      }
+    }else{
+      S.spawnT-=dt;
+      var alive=S.enemies.filter(function(en){return !en.dead&&!en.summoned;}).length;
+      var remaining=z.need-S.killsInZone-alive;
+      if(S.spawnT<=0&&alive<maxConcurrent()&&remaining>0){
+        var pack=1;
+        if(Math.random()<.55)pack++;
+        if(S.zoneIdx>=4&&Math.random()<.45)pack++;
+        if(S.zoneIdx>=8&&Math.random()<.4)pack++;
+        pack=Math.min(pack,remaining,maxConcurrent()-alive);
+        for(var pi=0;pi<pack;pi++)spawnMob(null,W+36+pi*64);
+        S.spawnT=Math.max(.44,rnd(.64,.84)-S.zoneIdx*.02);
+      }
+    }
+  }
+
+  /* knight timers + Shield Wall. No regen, no self-heal, ever. */
+  k.atkT-=dt;k.swing-=dt;k.flash-=dt;
+  if(k.blockWin>0)k.blockWin-=dt;
+  if(k.blockCd>0)k.blockCd-=dt;
+  if(k.guard>0){k.guardT-=dt;
+    if(k.guardT<=0){k.guardT=9;
+      if(k.shield<k.guard){k.shield=k.guard;
+        addFloat(KNIGHT_X,GROUND-185,"Shield Wall","#8ce0ff",13);}}}
+  if(engaged&&k.atkT<=0){
+    k.atkT=k.atkInt*(db.knightSlowT>0?1.6:1)*(db.freezeT>0?1.8:1);
+    knightSwing();
+  }
+
+  /* enemies: melee walk up to the Knight, ranged stop back and shoot.
+     Every enemy attacks on its own timer — crowds really are crowds. */
+  var meleeSlot=0,rangedSlot=0;
+  var ordered=sortedEnemies();
+  for(var i=0;i<ordered.length;i++){
+    var en=ordered[i];
+    en.flash-=dt;en.phase+=dt*7;
+    if(en.immuneT>0)en.immuneT-=dt;
+    if(en.burnT>0||en.poisonT>0){en.dotT-=dt;
+      if(en.dotT<=0){en.dotT=.5;
+        if(en.burnT>0)damageEnemy(en,en.burn*.5,{aoe:true,color:"#ff8a3d",pcolor:"#ff8a3d"});
+        if(en.poisonT>0&&!en.dead)damageEnemy(en,en.poison*.5,{single:true,color:"#a3e635",pcolor:"#a3e635"});
+      }
+      en.burnT-=dt;en.poisonT-=dt;
+    }
+    if(en.dead)continue;
+    if(en.freeze>0){en.freeze-=dt;continue;}
+    if(en.slowT>0)en.slowT-=dt;else en.slow=0;
+    var spdMul=1-(en.slow||0);
+    var stopX;
+    if(en.boss)stopX=KNIGHT_X+128;
+    else if(en.role==="ranged"){stopX=Math.min(W-36,KNIGHT_X+196+rangedSlot*48);rangedSlot++;}
+    else{stopX=KNIGHT_X+94+meleeSlot*42;meleeSlot++;}
+    en.stopX=stopX;
+    if(en.x>stopX+4){
+      en.x-=en.spd*spdMul*dt;en.state="approach";en.t=Math.max(en.t,.5);
+      continue;
+    }
+    /* in position. If nothing is in melee range the party advances,
+       slowly cornering ranged monsters so the Knight can reach them. */
+    if(S.moving&&!en.boss)en.x-=72*dt;
+    en.t-=dt*spdMul;
+    if(en.aoeT!==undefined&&en.aoeT>0)en.aoeT-=dt;
+    en.state=en.t<=0.45?"windup":"approach";
+    if(en.state==="windup"&&en.role==="melee")autoBlock(en,spdMul);
+
+    /* Boss enrage: kill it before its enrage timer (32s early, 22s
+       for the Demon King) or it enrages — damage x1.9 per stack,
+       a stack every 3s, skills included. This is the hard DPS
+       check that stops a lone Knight + Priest, or an all-AoE build,
+       from grinding a boss down: the enrage kills them first. */
+    if(en.boss){
+      en.skillT-=dt; /* bosses are control-immune: no slow, ever */
+      en.enrageT+=dt;
+      if(en.enrageT>=en.enrageAt){
+        var stacks=Math.floor((en.enrageT-en.enrageAt)/3)+1;
+        if(stacks>en.enrage){
+          en.enrage=stacks;
+          en.dmg=Math.round(en.baseDmg*Math.pow(1.9,stacks));
+          addFloat(en.x,en.y-224,"🔥 ENRAGE x"+stacks+"! Damage explodes!","#ff3b30",18);
+          burst(en.x,en.y-100,"#ff3b30",30,200);
+          S.shake=Math.max(S.shake,9);sfx.boss();
+        }
+      }
+      if(en.skillT<=0){
+        en.skillT=en.skillCd;
+        bossSkill(en);
+        if(S.mode!=="playing")return;
+      }
+    }
+
+    if(en.t<=0){
+      en.t=en.atkInt*rnd(.92,1.1);
+      if(en.boss){
+        /* boss NORMAL attack (separate from its skill) */
+        if(en.role==="ranged"){
+          bossCastProjectile(en,1.18,0,false,"#ff8ac2");
+          addFloat(en.x,en.y-196,en.kind==="dragon"?"Fire spit!":"Normal attack","#ffb3a7",12);
+        }else{
+          hurtKnight(en.dmg*1.45*rnd(.9,1.12),en,"melee");
+        }
+      }else if(en.role==="ranged"){
+        var magic=S.zoneIdx>=3; /* ranged shots become magic from the Forest on */
+        var rp=RANGED[en.kind]||{color:"#ff8ac2"};
+        /* Focus fire: a ranged monster left alive shoots harder and
+           harder (late zones +10% per shot, up to +120%; gentler
+           early, before the party has AoE to clear them). AoE builds
+           clear them before the ramp matters; all-single builds
+           leave them shooting and get shredded. */
+        en.shots=(en.shots||0)+1;
+        var rampRate=S.zoneIdx>=5?.10:(S.zoneIdx>=3?.03:.01);
+        S.enemyProjs.push({x:en.x-26*en.scale,y:en.y-88*en.scale,
+          tx:KNIGHT_X+18,ty:GROUND-92,t:0,
+          dur:clamp((en.x-KNIGHT_X)/330,.34,.8),
+          dmg:en.dmg*rnd(.9,1.12)*(1+Math.min(1.2,en.shots*rampRate))*(en.burnT>0?.72:1),magic:magic,color:magic?"#ff8ac2":rp.color,
+          attacker:en,kind:rp.proj});
+        beep(magic?980:760,.09,"sine",.025,magic?420:-260);
+      }else{
+        /* melee: from the Wilderness on, periodic AoE slam */
+        if(S.zoneIdx>=2&&en.aoeT<=0){
+          en.aoeT=Math.max(3.4,5.8-S.zoneIdx*.22);
+          S.shake=Math.max(S.shake,6);sfx.boom();
+          burst(en.x-30,GROUND-8,"#d9c08d",20,160);
+          addFloat(en.x,en.y-150,"AoE SLAM!","#ff8a7a",16);
+          hurtKnight(en.dmg*1.95*rnd(.9,1.1),en,"aoe");
+          ["priest","archer","mage"].forEach(function(m){
+            hurtCompanion(m,Math.round(en.dmg*.40));});
+        }else{
+          hurtKnight(en.dmg*rnd(.9,1.12),en,"melee");
+        }
+      }
+      if(S.mode!=="playing")return;
+    }
+  }
+  S.enemies=S.enemies.filter(function(en){return !en.dead;});
+  if(S.boss&&S.boss.dead)S.boss=null;
+
+  ["priest","archer","mage"].forEach(function(m){var c=S[m];
+    if(c.joined&&c.hp>0)c.hp=Math.min(c.maxHp,c.hp+dt*1.6);});
+  partyUpdate(dt);
+  projUpdate(dt);
+  enemyProjUpdate(dt);
+  S.enemies=S.enemies.filter(function(en){return !en.dead;});
+  ["priest","archer","mage"].forEach(function(m){if(S[m].flash>0)S[m].flash-=dt;if(S[m].cast>0)S[m].cast-=dt;});
+  updateHUD();
+}
+
+/* ================= HUD ================= */
+function updateHUD(){
+  var k=S.knight,z=zone();
+  $("lvTxt").textContent=S.level;
+  $("zonePill").textContent=(S.zoneIdx+1)+"/12 "+z.name;
+  $("killTxt").textContent=S.kills;
+  var hpPct=clamp(k.hp/k.maxHp*100,0,100);
+  $("hpFill").style.width=hpPct+"%";
+  $("hpFill").classList.toggle("low",hpPct<30);
+  $("shieldFill").style.width=clamp(k.shield/k.maxHp*100,0,100-hpPct)+"%";
+  $("shieldFill").style.left=hpPct+"%";
+  $("hpTxt").textContent=Math.ceil(k.hp)+" / "+k.maxHp+(k.shield>0?"  🛡"+Math.ceil(k.shield):"");
+  $("xpFill").style.width=clamp(S.xp/S.xpNeed*100,0,100)+"%";
+  $("xpTxt").textContent=Math.floor(S.xp)+" / "+S.xpNeed;
+  if(S.boss){
+    $("progLabel").textContent="⚠ BOSS · ⏱ "+fmtTime(S.runTime);
+    $("progTxt").textContent=S.boss.enrage?
+      "🔥 ENRAGED x"+S.boss.enrage+" — kill it NOW!":
+      "Enrage in "+Math.max(0,Math.ceil(S.boss.enrageAt-S.boss.enrageT))+"s — kill it fast!";
+    $("progFill").style.width=(S.boss.enrage?100:clamp(S.boss.enrageT/S.boss.enrageAt*100,0,100))+"%";
+  }else{
+    $("progLabel").textContent="TO BOSS · ⏱ "+fmtTime(S.runTime);
+    $("progTxt").textContent=Math.min(S.killsInZone,z.need)+" / "+z.need;
+    $("progFill").style.width=clamp(S.killsInZone/z.need*100,0,100)+"%";
+  }
+  [["priest","priestMini","priestFill","priestTxt"],
+   ["archer","archerMini","archerFill","archerTxt"],
+   ["mage","mageMini","mageFill","mageTxt"]].forEach(function(r){
+    var c=S[r[0]];
+    $(r[1]).className="mini"+(c.joined?" on":"");
+    if(c.joined){
+      $(r[2]).style.width=clamp(c.hp/c.maxHp*100,0,100)+"%";
+      $(r[3]).textContent=c.hp<=0?"DOWN":Math.ceil(c.hp)+"/"+c.maxHp;
+    }
+  });
+  if(S.mage.joined){
+    $("mageLabel").textContent=S.mage.school==="ice"?"❄ ICE MAGE":
+      (S.mage.school==="fire"?"🔥 FIRE MAGE":"✦ MAGE");
+    $("mageFill").style.background=S.mage.school==="ice"?
+      "linear-gradient(180deg,#a5f3fc,#0284c7)":"linear-gradient(180deg,#ffb37a,#e0531f)";
+  }
+  var bb=$("bossBar");
+  if(S.boss&&!S.boss.dead){
+    bb.classList.add("on");
+    $("bossName").textContent="☠ "+S.boss.name+(S.boss.enrage?"  ENRAGE x"+S.boss.enrage:"");
+    $("bossHpTxt").textContent=Math.ceil(S.boss.hp)+" / "+S.boss.maxHp+
+      (S.boss.shield>0?"  🛡"+Math.ceil(S.boss.shield):"");
+    $("bossFill").style.width=clamp(S.boss.hp/S.boss.maxHp*100,0,100)+"%";
+    var casting=S.boss.skillT<=0.9||S.boss.enrage>0;
+    bb.classList.toggle("casting",casting);
+    $("bossSkillName").textContent=(casting?"⚠ CASTING: ":"SKILL: ")+S.boss.skill;
+    $("bossSkillTxt").textContent=casting?"!":Math.ceil(Math.max(0,S.boss.skillT))+"s";
+    $("bossSkillFill").style.width=clamp((1-S.boss.skillT/S.boss.skillCd)*100,0,100)+"%";
+  }else bb.classList.remove("on");
+}
+
+/* ================= Input ================= */
+/* Combat is fully automatic — no attack/block input. Only pause. */
+document.addEventListener("keydown",function(ev){
+  if(ev.repeat)return;
+  if(S.dialogue&&(ev.key===" "||ev.key==="Enter")){ev.preventDefault();advanceDialogue(false);return;}
+  if(ev.key.toLowerCase()==="p")togglePause();
+});
+document.addEventListener("touchmove",function(ev){ev.preventDefault();},{passive:false});
+document.addEventListener("gesturestart",function(ev){ev.preventDefault();});
+function togglePause(){
+  if(S.mode!=="playing")return;
+  S.paused=!S.paused;
+  $("btnPause").textContent=S.paused?"▶":"❚❚";
+  if(S.paused)showBanner("PAUSED","Tap ▶ to keep marching");
+  else $("banner").classList.remove("on");
+}
+$("btnPause").onclick=togglePause;
+$("btnMute").onclick=function(){S.muted=!S.muted;$("btnMute").textContent=S.muted?"✕":"♪";};
+$("btnStart").onclick=function(){startGame(false);};
+$("btnAgain").onclick=function(){startGame(false);};
+$("dlgNext").onclick=function(){advanceDialogue(false);};
+$("dlgSkip").onclick=function(){advanceDialogue(true);};
+/* ================= Drawing ================= */
+function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
+function shadow(x,y,w){ctx.fillStyle="rgba(0,0,0,.22)";ctx.beginPath();ctx.ellipse(x,y,w,w*.24,0,0,7);ctx.fill();}
+function drawBackground(){
+  var z=zone(),t=S.time;
+  var g=ctx.createLinearGradient(0,0,0,560);
+  g.addColorStop(0,z.sky[0]);g.addColorStop(1,z.sky[1]);
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  var dark=(S.zoneIdx>=4);
+  /* heavy sky: dark crown fading down, dithered banding */
+  var sg=ctx.createLinearGradient(0,0,0,420);
+  sg.addColorStop(0,"rgba(8,6,14,.62)");sg.addColorStop(.55,"rgba(8,6,14,.18)");sg.addColorStop(1,"rgba(8,6,14,0)");
+  ctx.fillStyle=sg;ctx.fillRect(0,0,W,420);
+  ctx.fillStyle="rgba(0,0,0,.16)";
+  for(var db=0;db<7;db++)for(var dx=(db%2)*6;dx<W;dx+=12)
+    ctx.fillRect(dx,54+db*34,6,3);
+  /* far silhouette ridge (ruins / peaks) */
+  ctx.fillStyle="rgba(16,12,22,.5)";
+  ctx.beginPath();ctx.moveTo(0,520);
+  for(var rx=0;rx<=W;rx+=32){
+    var rwx=rx+S.scroll*.14;
+    ctx.lineTo(rx,430-Math.abs(Math.sin(rwx*.006+2))*104-hash(Math.floor(rwx/160))*30);
+  }
+  ctx.lineTo(W,540);ctx.lineTo(0,540);ctx.fill();
+  /* sun / moon */
+  if(dark){R(392,86,44,44,"#f5eeda");R(404,78,36,52,"#f5eeda");R(402,92,10,10,"#ddd2b8");R(418,108,8,8,"#ddd2b8");}
+  else{R(398,70,52,52,"#e0c890");R(390,82,68,28,"#e0c890");R(406,62,36,68,"#cdb078");}
+  /* stars in dark zones */
+  if(S.zoneIdx>=8||S.zoneIdx===4){ctx.fillStyle="rgba(255,255,255,.85)";
+    for(var s=0;s<36;s++){var sx=hash(s*3+1)*W,sy=hash(s*7+2)*300;
+      if(hash(s+t*.0)>.25)ctx.fillRect(sx,sy,3,3);}}
+  /* clouds */
+  ctx.fillStyle=dark?"rgba(46,38,58,.8)":"rgba(196,188,178,.72)";
+  for(var c=0;c<5;c++){
+    var cx=((c*173+60-(S.scroll*.12+c*40)%(W+220))%(W+220)+W+220)%(W+220)-110;
+    var cy=64+hash(c*9)*150,cw=64+hash(c*5)*54;
+    ctx.fillRect(cx,cy,cw,18);ctx.fillRect(cx+12,cy-13,cw-26,16);ctx.fillRect(cx+22,cy+14,cw-40,10);
+  }
+  /* far hills */
+  ctx.fillStyle=z.far;
+  ctx.beginPath();ctx.moveTo(0,540);
+  for(var x=0;x<=W;x+=24){
+    var wx=x+S.scroll*.28;
+    ctx.lineTo(x,492-Math.abs(Math.sin(wx*.008))*66-hash(Math.floor(wx/120)) *18);
+  }
+  ctx.lineTo(W,560);ctx.lineTo(0,560);ctx.fill();
+  /* distant birds */
+  ctx.strokeStyle="rgba(12,10,16,.75)";ctx.lineWidth=3;ctx.lineCap="round";
+  for(var bd=0;bd<4;bd++){
+    var bx=((bd*197+40-(S.scroll*.2+t*14+bd*60)%(W+160))%(W+160)+W+160)%(W+160)-80;
+    var by=150+hash(bd*7)*120+Math.sin(t*3+bd*2)*5,fl=Math.sin(t*9+bd*3)*4;
+    ctx.beginPath();ctx.moveTo(bx-11,by-fl);ctx.lineTo(bx,by);ctx.lineTo(bx+11,by-fl);ctx.stroke();
+  }
+  /* pine silhouette treeline */
+  ctx.fillStyle="rgba(14,18,16,.55)";
+  var tsp=66,toff=S.scroll*.42,tst=Math.floor(toff/tsp)-1;
+  for(var ti=tst;ti<tst+10;ti++){
+    var tx=ti*tsp-toff+hash(ti*19+S.zoneIdx*31)*22,th=64+hash(ti*23)*54;
+    ctx.beginPath();ctx.moveTo(tx,566);ctx.lineTo(tx+17,566-th);ctx.lineTo(tx+34,566);ctx.fill();
+    ctx.beginPath();ctx.moveTo(tx+5,566-th*.45);ctx.lineTo(tx+17,566-th-16);ctx.lineTo(tx+29,566-th*.45);ctx.fill();
+  }
+  /* mid props */
+  var spacing=178,off=S.scroll*.58;
+  var startI=Math.floor(off/spacing)-1;
+  for(var i=startI;i<startI+5;i++){
+    var px=i*spacing-off+hash(i*13+S.zoneIdx*101)*46;
+    drawProp(z.prop,px,566,i);
+  }
+  /* ground + path */
+  R(0,540,W,H-540,z.ground);
+  R(0,540,W,10,"rgba(255,255,255,.14)");
+  R(0,GROUND-34,W,86,z.path);
+  R(0,GROUND-34,W,6,"rgba(0,0,0,.13)");R(0,GROUND+46,W,6,"rgba(0,0,0,.13)");
+  /* path stones & ground detail, full scroll */
+  var sp2=54,off2=S.scroll,stI=Math.floor(off2/sp2)-1;
+  for(var j=stI;j<stI+12;j++){
+    var gx=j*sp2-off2,h1=hash(j*17+S.zoneIdx*57);
+    R(gx+h1*30,GROUND-16+h1*52,16+h1*14,6,"rgba(0,0,0,.12)");
+    if(h1>.45){ /* tuft / sparkle / ember */
+      var tc=z.prop==="lava"?"#ff8a3d":(z.prop==="crystal"?"#c4a6ff":(z.prop==="snowpine"?"#ffffff":"rgba(0,0,0,.20)"));
+      R(gx+8,556+h1*30,4,12,tc);R(gx+15,560+h1*30,4,9,tc);
+      R(gx+20,GROUND+66+h1*46,5,10,tc);R(gx+28,GROUND+70+h1*46,5,8,tc);
+    }
+    if(z.prop==="lava"&&h1>.6){R(gx,GROUND+8+h1*30,34,5,"#ff6a1f");R(gx+8,GROUND+10+h1*30,18,3,"#ffd94d");}
+    if(z.prop==="storm"&&h1>.93&&Math.sin(t*7+j)>0.86){
+      ctx.strokeStyle="#ffe066";ctx.lineWidth=4;ctx.beginPath();
+      ctx.moveTo(gx+30,120);ctx.lineTo(gx+12,220);ctx.lineTo(gx+34,220);ctx.lineTo(gx+6,340);ctx.stroke();
+    }
+  }
+  /* ground dither + low fog for atmosphere */
+  ctx.fillStyle="rgba(0,0,0,.20)";
+  for(var gd=0;gd<10;gd++)for(var gx2=((gd%2)*8-(S.scroll%16));gx2<W;gx2+=16)
+    ctx.fillRect(gx2,548+gd*26,8,3);
+  ctx.fillStyle="rgba(214,204,190,.10)";
+  for(var fg=0;fg<3;fg++){
+    var fx=((fg*263+80-(S.scroll*.34+fg*90)%(W+320))%(W+320)+W+320)%(W+320)-160;
+    ctx.beginPath();ctx.ellipse(fx,512+fg*36,190,17,0,0,7);ctx.fill();
+  }
+  if(z.prop==="lava"){ /* drifting embers */
+    ctx.fillStyle="#ffb37a";
+    for(var e2=0;e2<22;e2++){var ex=(hash(e2*3)*W+Math.sin(t+e2)*14),ey=760-((t*36+e2*67)%520);
+      ctx.fillRect(ex,ey,4,4);}
+  }
+  /* foreground strip: grass, stones, braziers scrolling past */
+  var fsp=92,foff=S.scroll*1.22,fst=Math.floor(foff/fsp)-1;
+  for(var fi=fst;fi<fst+8;fi++){
+    var fx2=fi*fsp-foff,fh=hash(fi*41+S.zoneIdx*67);
+    ctx.fillStyle="rgba(8,10,8,.72)";
+    for(var gb=0;gb<5;gb++){
+      var gx3=fx2+gb*9+fh*20,gh=20+hash(fi*7+gb)*26;
+      ctx.beginPath();ctx.moveTo(gx3,H);ctx.lineTo(gx3+4,H-gh);ctx.lineTo(gx3+8,H);ctx.fill();
+    }
+    if(fh>.55){ /* stone */
+      ctx.fillStyle="rgba(20,18,22,.8)";
+      ctx.beginPath();ctx.ellipse(fx2+58,H-12,20,11,0,0,7);ctx.fill();
+      ctx.fillStyle="rgba(255,240,210,.14)";
+      ctx.beginPath();ctx.ellipse(fx2+52,H-17,11,5,0,0,7);ctx.fill();
+    }
+    if(fh>.78){ /* brazier with living flame */
+      var bfl=Math.sin(t*11+fi*3)*3;
+      R(fx2+30,H-58,7,58,"#241812");
+      POLY([fx2+16,H-58,fx2+51,H-58,fx2+44,H-44,fx2+23,H-44],"#3a2a1c");
+      POLY([fx2+33,H-88+bfl,fx2+45,H-58,fx2+22,H-58],"#e06a1f",null);
+      POLY([fx2+33,H-76-bfl,fx2+40,H-58,fx2+27,H-58],"#ffd94d",null);
+      ctx.fillStyle="rgba(255,160,70,.13)";
+      ctx.beginPath();ctx.ellipse(fx2+33,H-66,52,40,0,0,7);ctx.fill();
+    }
+  }
+  if(z.prop==="snowpine"){ctx.fillStyle="rgba(255,255,255,.9)";
+    for(var sn=0;sn<40;sn++){var sx2=(hash(sn*11)*W+Math.sin(t+sn)*10),sy2=(t*52+sn*83)%800;
+      ctx.fillRect(sx2,sy2,4,4);}}
+}
+function drawProp(kind,x,base,i){
+  var v=hash(i*29+S.zoneIdx*77);
+  if(kind==="house"){
+    var wall=v>.5?"#cbb894":"#bfa87e",roof=v>.5?"#c94f38":"#a85a32";
+    R(x,base-86,104,86,wall);R(x+76,base-86,28,86,"rgba(0,0,0,.20)");R(x,base-86,104,6,"rgba(255,255,255,.16)");
+    R(x-8,base-104,120,22,roof);R(x+8,base-120,88,18,roof);
+    R(x-8,base-104,120,6,"rgba(255,220,170,.22)");R(x+62,base-120,34,40,"rgba(0,0,0,.20)");
+    R(x+40,base-46,26,46,"#7a4a26");R(x+60,base-26,5,5,"#ffd94d");
+    R(x+12,base-70,22,22,"#e8b84b");R(x+70,base-70,22,22,"#d9a03c");R(x+12,base-70,22,5,"#ffe9a8");R(x+70,base-70,22,5,"#ffe9a8");
+    R(x+20,base-70,4,22,"#7a4a26");R(x+78,base-70,4,22,"#7a4a26");
+    R(x+74,base-142,16,26,"#9a8a7a"); /* chimney */
+    R(x-34,base-34,30,8,"#a8743c");R(x-30,base-34,6,34,"#8a5c2c");R(x+108,base-34,30,8,"#a8743c");R(x+128,base-34,6,34,"#8a5c2c");
+  }else if(kind==="barn"){
+    if(v>.45){R(x,base-92,112,92,"#b83a2e");R(x-8,base-112,128,24,"#7a4a26");R(x+14,base-128,84,18,"#8a5c2c");
+      R(x+38,base-58,38,58,"#8a2c22");R(x+38,base-58,38,6,"#cbb894");R(x+54,base-58,6,58,"#cbb894");
+      R(x+44,base-92,24,24,"#cbb894");R(x+49,base-87,14,14,"#5a3a20");}
+    else{ /* hay bale + fence */
+      R(x+18,base-44,58,44,"#f2c94c");R(x+28,base-52,38,12,"#f7d774");
+      R(x+30,base-44,6,44,"#d9a92e");R(x+52,base-44,6,44,"#d9a92e");
+      R(x-26,base-30,150,7,"#a8743c");R(x-18,base-38,7,38,"#8a5c2c");R(x+96,base-38,7,38,"#8a5c2c");}
+    /* wheat */
+    ctx.fillStyle="#e8c85a";
+    for(var w2=0;w2<7;w2++){var wx=x-20+w2*20;ctx.fillRect(wx,base-26-(w2%3)*7,4,28);ctx.fillRect(wx-4,base-34-(w2%3)*7,12,8);}
+  }else if(kind==="rock"||kind==="storm"){
+    R(x,base-44,72,44,"#8a8f96");R(x+14,base-64,46,24,"#9aa0a8");R(x+24,base-78,24,16,"#aab0b8");
+    R(x+88,base-70,10,70,"#5a4632");R(x+70,base-92,34,8,"#5a4632");R(x+92,base-104,8,36,"#5a4632");R(x+96,base-112,28,7,"#5a4632");
+    if(kind==="storm")R(x+16,base-58,8,8,"#ffe066");
+  }else if(kind==="pine"||kind==="snowpine"){
+    var leaf=kind==="pine"?"#1f5c33":"#2e6b4f",leaf2=kind==="pine"?"#2e7d46":"#3a8562";
+    R(x+42,base-42,14,42,"#5a3a20");
+    R(x+8,base-84,82,30,leaf);R(x+18,base-112,62,32,leaf2);R(x+30,base-140,38,32,leaf);
+    if(kind==="snowpine"){R(x+8,base-84,82,8,"#fff");R(x+18,base-112,62,8,"#fff");R(x+30,base-140,38,8,"#fff");}
+    if(v>.6){R(x+96,base-30,40,30,"#7a4a26");R(x+102,base-38,28,10,"#a8743c");} /* stump */
+  }else if(kind==="lava"){
+    R(x,base-58,64,58,"#3a2a30");R(x+16,base-84,36,30,"#4a3438");
+    R(x+24,base-70,8,34,"#ff6a1f");R(x+42,base-50,6,24,"#ff8a3d");
+    var fl=Math.sin(S.time*9+i*3)*5;
+    R(x+88,base-34-fl,16,34+fl,"#ff6a1f");R(x+92,base-24-fl,8,24+fl,"#ffd94d");
+    R(x+112,base-22,34,22,"#2e2126");
+  }else if(kind==="reed"){
+    R(x-10,base-12,130,16,"#6fa8a0");R(x+6,base-16,40,7,"#8fc4ba");
+    ctx.fillStyle="#3f7d4a";
+    for(var r2=0;r2<6;r2++){var rx=x+r2*20;ctx.fillRect(rx,base-58-(r2%3)*12,5,58);ctx.fillRect(rx-2,base-66-(r2%3)*12,9,12);}
+    R(x+84,base-20,20,8,"#4caf7d");R(x+90,base-26,8,8,"#ff9ecb");
+  }else if(kind==="cactus"){
+    R(x+36,base-104,22,104,"#3a8a4f");R(x+8,base-76,16,44,"#3a8a4f");R(x+8,base-76,44,14,"#3a8a4f");
+    R(x+70,base-88,16,52,"#2e7d46");R(x+52,base-88,34,14,"#2e7d46");
+    R(x+42,base-116,10,12,"#ff8ac2");
+    R(x+96,base-26,46,26,"#c9a35c");R(x+108,base-36,24,12,"#d9b56e"); /* rock/dune */
+  }else if(kind==="grave"){
+    R(x+10,base-64,40,64,"#9aa0b0");R(x+16,base-76,28,16,"#aab2c2");
+    R(x+24,base-54,12,6,"#5a6274");R(x+27,base-60,6,22,"#5a6274");
+    R(x+78,base-44,30,44,"#8a92a4");R(x+84,base-52,18,10,"#9aa2b4");
+    R(x+118,base-84,9,84,"#3f3a30");R(x+98,base-104,36,7,"#3f3a30");R(x+122,base-118,7,36,"#3f3a30");
+    R(x-16,base-8,150,8,"#3a4a3a");
+  }else if(kind==="crystal"){
+    var cols=["#a78bfa","#67e8f9","#f0abfc"];
+    for(var c2=0;c2<3;c2++){var cx2=x+c2*36,ch=54+c2*26+(v*20);
+      ctx.fillStyle=cols[c2%3];ctx.beginPath();
+      ctx.moveTo(cx2,base);ctx.lineTo(cx2+14,base-ch);ctx.lineTo(cx2+28,base);ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,.55)";ctx.fillRect(cx2+11,base-ch+10,5,ch-24);}
+    R(x-8,base-10,140,10,"#332b52");
+  }else if(kind==="castle"){
+    R(x,base-150,58,150,"#4a4266");R(x-6,base-168,70,22,"#3a3352");
+    R(x+2,base-188,14,22,"#3a3352");R(x+24,base-188,14,22,"#3a3352");R(x+44,base-188,14,22,"#3a3352");
+    R(x+20,base-128,16,24,"#ffd94d");R(x+20,base-84,16,24,"#ff8a3d");
+    R(x+72,base-104,72,104,"#443c60");R(x+66,base-120,84,18,"#352d4c");
+    R(x+96,base-70,22,70,"#241e38");
+    var fl2=Math.sin(S.time*8+i)*3;
+    R(x+24,base-206+fl2,4,18,"#8a8a96");R(x+28,base-206+fl2,24,13,"#7c1d3f");
+  }
+}
+
+/* ---- High-detail sprite helpers (fine pixel grid, medieval palette) ---- */
+var OUT="#16101c";
+function B(x,y,w,h,c,o){R(x-2.2,y-2.2,w+4.4,h+4.4,o||OUT);R(x,y,w,h,c);}
+function POLY(pts,c,o,lw){
+  ctx.beginPath();ctx.moveTo(pts[0],pts[1]);
+  for(var i=2;i<pts.length;i+=2)ctx.lineTo(pts[i],pts[i+1]);
+  ctx.closePath();ctx.fillStyle=c;ctx.fill();
+  if(o!==null){ctx.strokeStyle=o||OUT;ctx.lineWidth=lw||4;ctx.lineJoin="round";ctx.stroke();}
+}
+function DISC(x,y,r,c,o){
+  ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=c;ctx.fill();
+  if(o!==null){ctx.strokeStyle=o||OUT;ctx.lineWidth=3.4;ctx.stroke();}
+}
+function ELL(x,y,rx,ry,c,o){
+  ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,7);ctx.fillStyle=c;ctx.fill();
+  if(o!==null){ctx.strokeStyle=o||OUT;ctx.lineWidth=3.6;ctx.stroke();}
+}
+function LINE(x1,y1,x2,y2,w,c){
+  ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+}
+function EYE(x,y,r,iris){
+  DISC(x,y,r,"#ffffff",null);
+  DISC(x+r*.25,y,r*.58,iris||"#2b2118",null);
+  DISC(x+r*.42,y-r*.34,r*.22,"#ffffff",null);
+}
+function DOTS(x,y,w,h,c,step){
+  ctx.fillStyle=c;
+  for(var yy=y;yy<y+h;yy+=step)for(var xx=x+((yy/step)%2)*step*.5;xx<x+w;xx+=step)
+    ctx.fillRect(xx,yy,2.2,2.2);
+}
+function FLASH(x,y,w,h){R(x,y,w,h,"rgba(255,80,55,.30)");}
+
+/* ---- Party sprites ---- */
+function legs(x,y,phase,boot,pants,armor){
+  var s=Math.sin(phase)*12;
+  [[-1,s],[1,-s]].forEach(function(L){
+    var lx=x+L[0]*9+L[1]*.55, fx=x+L[0]*9+L[1];
+    /* thigh */
+    POLY([lx-7,y-46,lx+7,y-46,lx+6,y-24,lx-6,y-24],pants);
+    if(armor){DOTS(lx-5,y-44,10,16,"rgba(35,32,56,.45)",5);}
+    /* knee + shin */
+    DISC(lx,y-23,7.5,armor?"#c7d2e0":pants);
+    POLY([lx-6,y-22,lx+6,y-22,lx+5,y-6,lx-5,y-6],armor?"#aebdd0":pants);
+    if(armor)R(lx-4,y-20,3,13,"#eef4fc");
+    /* pointed sabaton / boot */
+    POLY([fx-7,y-9,fx+8,y-9,fx+17,y-2,fx+17,y,fx-8,y],boot);
+    R(fx-7,y-9,15,3.4,"rgba(255,255,255,.28)");
+  });
+}
+function drawKnight(){
+  var k=S.knight,x=KNIGHT_X,y=GROUND+4;
+  var bob=S.moving?Math.abs(Math.sin(S.walkPhase))*4:Math.sin(S.time*2.4)*1.5;
+  shadow(x,y+5,44);
+  ctx.save();ctx.translate(0,-bob);ctx.translate(x,y);ctx.scale(1.17,.9);ctx.translate(-x,-y);
+  if(k.dead){ctx.translate(x,y-14);ctx.rotate(-1.35);ctx.translate(-x,-(y-14));}
+  /* flowing crimson cape */
+  var cw=Math.sin(S.walkPhase*1.3)*6+(S.moving?10:2);
+  POLY([x-14,y-108,x-34-cw,y-96,x-46-cw,y-38,x-30-cw*.5,y-14,x-8,y-30,x-6,y-92],"#9e1b32");
+  POLY([x-16,y-104,x-30-cw,y-92,x-38-cw,y-44,x-24,y-30,x-10,y-88],"#c12747",null);
+  LINE(x-20,y-96,x-32-cw*.7,y-34,3,"#6e1224");
+  LINE(x-13,y-92,x-18-cw*.4,y-36,2.4,"#e05672");
+  legs(x,y,S.moving?S.walkPhase:0,"#6b7688","#4c5468",true);
+  /* fauld skirt (layered steel bands) */
+  for(var f=0;f<3;f++)
+    POLY([x-20+f*2,y-52+f*8,x+20-f*2,y-52+f*8,x+17-f*2,y-43+f*8,x-17+f*2,y-43+f*8],
+      f%2?"#93a5bc":"#b9c7d8");
+  /* breastplate */
+  POLY([x-21,y-108,x+21,y-108,x+19,y-52,x-19,y-52],"#b9c7d8");
+  POLY([x-21,y-108,x-6,y-108,x-7,y-52,x-19,y-52],"#e8f0fa",null);
+  POLY([x+10,y-108,x+21,y-108,x+19,y-52,x+9,y-52],"#7e93ad",null);
+  /* blue surcoat tabard with gold-trimmed cross */
+  POLY([x-11,y-108,x+11,y-108,x+10,y-40,x,y-32,x-10,y-40],"#7d1626");
+  R(x-3.4,y-102,6.8,44,"#f8fafc");R(x-8.6,y-90,17.2,6.4,"#f8fafc");
+  R(x-3.4,y-102,2,44,"#f5c542");
+  /* belt + pouch */
+  R(x-20,y-58,40,7,"#6b4423");B(x-6,y-59,12,9,"#f5c542");
+  B(x-24,y-54,11,14,"#8a5c2c");R(x-24,y-54,11,4,"#6b4423");
+  /* pauldrons (layered shoulder plates) */
+  [-1,1].forEach(function(sd){
+    var px=x+sd*21;
+    ELL(px,y-104,13,11,"#c7d2e0");
+    ELL(px,y-99,12,8,"#93a5bc",null);
+    R(px-9,y-112,7,4,"#ffffff");
+    DISC(px+sd*4,y-106,2,"#f5c542",null);
+  });
+  /* sword arm, raised behind the shield */
+  var swingA=k.swing>0?(-2.25+(0.22-k.swing)/0.22*2.75):-0.62+Math.sin(S.walkPhase)*.12;
+  ctx.save();ctx.translate(x+15,y-98);ctx.rotate(swingA);
+  POLY([-4,-7,17,-6,17,5,-4,7],"#aebdd0"); /* armored arm */
+  DISC(17,0,7,"#7e93ad"); /* gauntlet */
+  R(20,-3,11,6,"#5e3a1e"); /* grip */
+  DISC(20,0,4.6,"#f5c542"); /* pommel */
+  B(30,-13,5,26,"#d9a92e"); /* crossguard */
+  POLY([35,-4.4,88,-2.6,99,0,88,2.6,35,4.4],"#eef4fc"); /* blade */
+  LINE(38,0,92,0,2,"#93a5bc"); /* fuller */
+  R(38,-3.6,44,2,"#ffffff");
+  ctx.restore();
+  if(k.swing>0.08){
+    ctx.strokeStyle="rgba(255,255,255,.5)";ctx.lineWidth=9;ctx.lineCap="round";
+    ctx.beginPath();ctx.arc(x+18,y-88,80,-1.85,.45);ctx.stroke();
+    ctx.strokeStyle="rgba(140,200,255,.35)";ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(x+18,y-88,88,-1.7,.35);ctx.stroke();
+  }
+  /* BIG heater shield — the Knight's signature */
+  var blocking=k.blockWin>0;
+  /* raise the shield: thrust forward and up, bigger, braced */
+  var shX=x+13+(blocking?13:0),shY=y-102+(blocking?-17:0),
+      shW=blocking?68:56,shH=blocking?94:80;
+  if(blocking){
+    /* motion swoosh of the shield coming up */
+    ctx.strokeStyle="rgba(140,224,255,.55)";ctx.lineWidth=7;ctx.lineCap="round";
+    ctx.beginPath();ctx.arc(x+18,y-58,58,-1.5,-.25);ctx.stroke();
+    ctx.strokeStyle="rgba(140,224,255,.95)";ctx.lineWidth=5.5;
+    ctx.beginPath();ctx.arc(x+30,y-70,72,-1.15,1.15);ctx.stroke();
+    ctx.strokeStyle="rgba(255,255,255,.6)";ctx.lineWidth=2.6;
+    ctx.beginPath();ctx.arc(x+30,y-70,81,-1,1);ctx.stroke();
+    /* brace foot planted + dust */
+    POLY([x+22,y-2,x+52,y-2,x+44,y-10,x+26,y-10],"rgba(217,192,141,.5)",null);
+  }
+  var shieldPts=[shX,shY,shX+shW,shY,shX+shW,shY+shH*.52,shX+shW*.5,shY+shH,shX,shY+shH*.52];
+  POLY(shieldPts,"#c7d2e0"); /* steel rim */
+  var ix=shX+5,iy=shY+5,iw=shW-10,ih=shH-9;
+  POLY([ix,iy,ix+iw,iy,ix+iw,iy+ih*.52,ix+iw*.5,iy+ih,ix,iy+ih*.52],"#47222e",null);
+  POLY([ix,iy,ix+iw*.44,iy,ix+iw*.44,iy+ih*.8,ix+iw*.5,iy+ih,ix,iy+ih*.52],"#63303e",null);
+  /* white cross of the order */
+  R(ix+iw*.5-5.5,iy+7,11,ih*.72,"#f8fafc");
+  R(ix+8,iy+ih*.3,iw-16,10,"#f8fafc");
+  R(ix+iw*.5-5.5,iy+7,3,ih*.72,"#f5c542");
+  /* gold boss + rivets + shine */
+  DISC(ix+iw*.5,iy+ih*.3+5,7.5,"#f5c542");
+  DISC(ix+iw*.5-2,iy+ih*.3+2,2.6,"#fff3b0",null);
+  [[8,8],[iw-8,8],[8,ih*.46],[iw-8,ih*.46]].forEach(function(p){
+    DISC(ix+p[0],iy+p[1],2.4,"#e8f0fa",null);});
+  POLY([ix+4,iy+4,ix+iw*.4,iy+4,ix+12,iy+ih*.5,ix+4,iy+ih*.44],"rgba(255,255,255,.20)",null);
+  /* great helm with plume */
+  var pl=Math.sin(S.walkPhase*1.4)*4;
+  POLY([x-6,y-152,x-34+pl,y-158,x-48+pl,y-140,x-30+pl,y-136,x-10,y-140],"#c12747");
+  POLY([x-8,y-146,x-36+pl,y-146,x-44+pl,y-132,x-26+pl,y-130,x-10,y-134],"#9e1b32",null);
+  POLY([x-4,y-154,x-24+pl,y-166,x-40+pl,y-156,x-22+pl,y-146,x-8,y-146],"#e05672",null);
+  POLY([x-23,y-156,x+23,y-156,x+24,y-108,x+14,y-100,x-14,y-100,x-24,y-108],"#b9c7d8");
+  POLY([x-23,y-156,x-7,y-156,x-8,y-100,x-14,y-100,x-24,y-108],"#e8f0fa",null);
+  POLY([x+11,y-156,x+23,y-156,x+24,y-108,x+14,y-100,x+10,y-102],"#7e93ad",null);
+  R(x-23,y-156,46,8,"#c9a35c"); /* gold brow band */
+  DISC(x,y-152,3.6,"#a32436",null);
+  B(x-4,y-146,26,10,"#120e18"); /* visor slit */
+  R(x+2,y-144,5,5.6,"#ffd94d");R(x+13,y-144,5,5.6,"#ffd94d"); /* eyes in the dark */
+  LINE(x+6,y-134,x+6,y-106,3,"#7e93ad"); /* nasal ridge */
+  DOTS(x-13,y-130,10,20,"#5e6c82",6); /* breath holes */
+  DOTS(x+11,y-126,7,14,"#5e6c82",6);
+  R(x-24,y-108,48,7,"#7e93ad"); /* gorget */
+  if(k.flash>0)FLASH(x-30,y-168,110,168);
+  if(k.shield>0){
+    ctx.strokeStyle="rgba(140,220,255,.55)";ctx.lineWidth=3.4;
+    ctx.beginPath();ctx.ellipse(x+12,y-80,54,84,0,0,7);ctx.stroke();
+    ctx.strokeStyle="rgba(255,255,255,.35)";ctx.lineWidth=1.8;
+    ctx.beginPath();ctx.ellipse(x+12,y-80,60,90,0,0,7);ctx.stroke();
+  }
+  ctx.restore();
+}
+function face(x,y,skin,iris){
+  ELL(x,y,19,20,skin);
+  ELL(x-7,y-8,9,11,"rgba(255,255,255,.22)",null);
+  EYE(x-1,y-2,4.6,iris);EYE(x+12,y-2,4.6,iris);
+  LINE(x+3,y-8,x+8,y-8.6,2,"rgba(90,58,32,.75)");
+  LINE(x+10,y-8.6,x+15,y-8,2,"rgba(90,58,32,.75)");
+  R(x+6,y+2,2.4,4,"rgba(190,120,80,.65)"); /* nose */
+  ctx.strokeStyle="#b8546a";ctx.lineWidth=2.4;ctx.lineCap="round";
+  ctx.beginPath();ctx.arc(x+7,y+7,4,.25,2.5);ctx.stroke(); /* mouth */
+  ELL(x-2,y+5,4.4,2.8,"rgba(244,150,160,.55)",null);
+  ELL(x+15,y+5,4,2.6,"rgba(244,150,160,.5)",null);
+}
+function drawPriest(x){
+  var p=S.priest,y=GROUND+2,bob=S.moving?Math.abs(Math.sin(S.walkPhase+1))*3.4:Math.sin(S.time*2.2)*1.4;
+  shadow(x,y+5,34);
+  ctx.save();ctx.translate(0,-bob);ctx.translate(x,y);ctx.scale(1.15,.9);ctx.translate(-x,-y);
+  if(p.hp<=0)ctx.globalAlpha=.55;
+  var sw=Math.sin(S.walkPhase+1)*4;
+  /* long hair behind */
+  POLY([x-17,y-124,x+15,y-124,x+20,y-58,x+12,y-44,x+4,y-62,x-4,y-44,x-13,y-62,x-20,y-50],"#e8b84b");
+  /* robe with folds */
+  POLY([x-15,y-96,x+15,y-96,x+23+sw*.4,y-2,x-23-sw*.4,y-2],"#e2d4b4");
+  POLY([x+4,y-96,x+15,y-96,x+23+sw*.4,y-2,x+8,y-2],"#c4ae84",null);
+  LINE(x-8,y-80,x-13-sw*.3,y-8,2.6,"#e3cda6");
+  LINE(x+2,y-78,x+1,y-8,2.6,"#e3cda6");
+  LINE(x+11,y-80,x+15+sw*.3,y-8,2.6,"#d9bf92");
+  R(x-23-sw*.4,y-10,46,7,"#f5c542"); /* gold hem */
+  /* stole + holy cross */
+  POLY([x-8,y-96,x+8,y-96,x+6,y-58,x-6,y-58],"#f9d976");
+  R(x-2,y-88,4,17,"#c12747");R(x-6,y-82,12,4,"#c12747");
+  R(x-15,y-64,30,6,"#e0788a"); /* sash */
+  DISC(x,y-61,4,"#f5c542");
+  /* wide sleeve + hand toward staff — arm lifts as she casts */
+  var castLift=p.cast>0?Math.sin(clamp(p.cast/.5,0,1)*Math.PI):0;
+  var lsx=13*castLift,lsy=-26*castLift;
+  POLY([x+10,y-92,x+26+lsx,y-78+lsy,x+30+lsx,y-58+lsy,x+14,y-62],"#e2d4b4");
+  POLY([x+10,y-92,x+26+lsx,y-78+lsy,x+28+lsx,y-66+lsy,x+13,y-70],"#c4ae84",null);
+  DISC(x+27+lsx,y-66+lsy,5.4,"#ffd9b3");
+  POLY([x-12,y-92,x-24,y-74,x-20,y-56,x-10,y-64],"#f7ecd8"); /* far sleeve */
+  /* face + hair front */
+  face(x-4,y-110,"#ffd9b3","#3a6ea8");
+  POLY([x-19,y-118,x-16,y-140,x+2,y-148,x+17,y-138,x+18,y-116,x+10,y-126,x-2,y-120,x-12,y-127],"#f7d774");
+  POLY([x-19,y-122,x-13,y-124,x-12,y-84,x-18,y-78],"#f2c94c",null);
+  POLY([x+13,y-124,x+18,y-120,x+17,y-88,x+12,y-94],"#f2c94c",null);
+  /* circlet + halo */
+  ctx.strokeStyle="rgba(245,197,66,.65)";ctx.lineWidth=3;
+  ctx.beginPath();ctx.ellipse(x,y-152,17,5.5,0,0,7);ctx.stroke();
+  R(x-16,y-134,32,5,"#f5c542");DISC(x,y-131,4.4,"#7dd3fc");
+  /* staff: gold crozier — raised high while casting */
+  var cast=p.cast>0;
+  ctx.save();
+  ctx.translate(x+27+lsx,y-66+lsy);ctx.rotate(-.45*castLift);ctx.translate(-(x+27),-(y-66));
+  LINE(x+29,y-6,x+29,y-128,5.5,"#8a5c2c");
+  LINE(x+27.6,y-10,x+27.6,y-124,2,"#c99a5c");
+  DISC(x+29,y-138,12,cast?"#fff3b0":"#ffd1e8");
+  DISC(x+25,y-142,4.4,"#ffffff",null);
+  R(x+27.4,y-160,3.4,15,"#f5c542");R(x+22,y-154,14,3.4,"#f5c542");
+  if(cast){
+    ctx.strokeStyle="rgba(255,209,232,.85)";ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(x+29,y-138,19+Math.sin(S.time*16)*3.4,0,7);ctx.stroke();
+    DISC(x+14,y-122,2.6,"#ffd1e8",null);DISC(x+44,y-126,2.6,"#fff3b0",null);
+    DISC(x+40,y-152,2.2,"#ffd1e8",null);
+    /* light rays from the raised orb */
+    for(var ri=0;ri<6;ri++){var ra=S.time*4+ri*1.047;
+      LINE(x+29+Math.cos(ra)*16,y-138+Math.sin(ra)*16,
+           x+29+Math.cos(ra)*27,y-138+Math.sin(ra)*27,3,"rgba(255,243,176,.9)");}
+  }
+  ctx.restore();
+  if(p.flash>0)FLASH(x-26,y-164,74,164);
+  ctx.restore();
+  if(p.hp<=0)addZzz(x,y);
+}
+function drawArcher(x){
+  var a=S.archer,y=GROUND+2,bob=S.moving?Math.abs(Math.sin(S.walkPhase+2))*3.6:Math.sin(S.time*2.6)*1.4;
+  shadow(x,y+5,34);
+  ctx.save();ctx.translate(0,-bob);ctx.translate(x,y);ctx.scale(1.15,.9);ctx.translate(-x,-y);
+  if(a.hp<=0)ctx.globalAlpha=.55;
+  var cw=Math.sin(S.walkPhase*1.2+2)*5+(S.moving?7:1);
+  /* forest cloak */
+  POLY([x-12,y-104,x-30-cw,y-88,x-38-cw,y-26,x-22,y-12,x-8,y-40],"#1f5c33");
+  POLY([x-14,y-100,x-27-cw,y-84,x-32-cw,y-34,x-18,y-26,x-10,y-52],"#2e7d46",null);
+  /* quiver on back with fletched arrows */
+  ctx.save();ctx.translate(x-19,y-84);ctx.rotate(.32);
+  B(-8,-6,16,44,"#8a5c2c");R(-8,-6,16,7,"#6b4423");R(-8,18,16,5,"#f5c542");
+  [-5,0,5].forEach(function(qx,i){
+    LINE(qx,-4,qx-2,-30-i*3,2.6,"#d9c08d");
+    POLY([qx-2,-36-i*3,qx+4,-28-i*3,qx-2,-24-i*3],"#f8fafc",null);
+    POLY([qx-2,-36-i*3,qx-8,-28-i*3,qx-2,-24-i*3],"#e0788a",null);
+  });
+  ctx.restore();
+  legs(x,y,S.moving?S.walkPhase+2:0,"#4a3520","#3f5c3a",false);
+  /* leather armor torso */
+  POLY([x-16,y-104,x+16,y-104,x+14,y-48,x-14,y-48],"#2e7d46");
+  POLY([x-16,y-104,x-4,y-104,x-5,y-48,x-14,y-48],"#43a35e",null);
+  POLY([x-13,y-100,x+13,y-88,x+13,y-78,x-13,y-90],"#8a5c2c",null); /* chest strap */
+  DISC(x+1,y-86,4,"#f5c542");
+  R(x-15,y-58,30,7,"#6b4423");B(x-5,y-59,10,9,"#c9a35c");
+  B(x+9,y-53,11,13,"#7a4a26"); /* pouch */
+  POLY([x-14,y-50,x+14,y-50,x+18,y-34,x+6,y-40,x,y-32,x-7,y-40,x-18,y-34],"#256b3c"); /* tunic skirt */
+  /* draw the bow as the shot charges, snap on release */
+  var drawing=a.hp>0&&frontEnemy()&&a.t<0.42&&a.cast<=0;
+  var drawP=drawing?clamp(1-a.t/0.42,0,1):0;
+  var released=a.cast>0;
+  /* bow arm extends and rises while drawing */
+  LINE(x+12,y-96,x+30+5*drawP,y-84-4*drawP,10,"#2e7d46");
+  DISC(x+31+5*drawP,y-84-4*drawP,5.6,"#bfa87e");
+  /* longbow */
+  var draw=released?1.2:2.5+16*drawP,bx=x+34+5*drawP,by=y-84-4*drawP;
+  ctx.strokeStyle="#6b4423";ctx.lineWidth=6;ctx.lineCap="round";
+  ctx.beginPath();ctx.arc(bx-14,by,46,-1.22,1.22);ctx.stroke();
+  ctx.strokeStyle="#a8743c";ctx.lineWidth=2.6;
+  ctx.beginPath();ctx.arc(bx-15,by,46,-1.22,1.22);ctx.stroke();
+  var tx1=bx-14+Math.cos(-1.22)*46,ty1=by+Math.sin(-1.22)*46;
+  var tx2=bx-14+Math.cos(1.22)*46,ty2=by+Math.sin(1.22)*46;
+  var vib=released?Math.sin(S.time*90)*2.2:0; /* string hum after release */
+  ctx.strokeStyle="rgba(248,250,252,.92)";ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(tx1,ty1);ctx.lineTo(bx-draw+vib,by);ctx.lineTo(tx2,ty2);ctx.stroke();
+  if(drawing&&drawP>.12){ /* nocked arrow, pulled back with the string */
+    LINE(bx-draw,by,bx+30,by,3.2,"#d9c08d");
+    POLY([bx+30,by-4.5,bx+44,by,bx+30,by+4.5],"#e8f0fa");
+    POLY([bx-draw,by,bx-draw-10,by-6,bx-draw-6,by],"#f8fafc",null);
+    POLY([bx-draw,by,bx-draw-10,by+6,bx-draw-6,by],"#e0788a",null);
+  }
+  /* draw arm: pulls back to the cheek, then follows through */
+  var handX=released?x+22:x+17-17*drawP,handY=released?y-86:y-82-3*drawP;
+  LINE(x+8,y-92,(x+8+handX)/2-3,(y-92+handY)/2+7,9,"#256b3c");
+  LINE((x+8+handX)/2-3,(y-92+handY)/2+7,handX,handY,8,"#256b3c");
+  DISC(handX,handY,5,"#bfa87e");
+  /* head: hood, hair, elf ears */
+  POLY([x-14,y-112,x-22,y-106,x-13,y-100],"#bfa87e"); /* left ear */
+  POLY([x+14,y-112,x+25,y-108,x+15,y-100],"#bfa87e"); /* right ear */
+  face(x-4,y-112,"#bfa87e","#2e7d46");
+  POLY([x-18,y-118,x-14,y-140,x+4,y-148,x+18,y-136,x+17,y-114,x+9,y-126,x-4,y-121,x-13,y-128],"#d9b45c");
+  POLY([x-18,y-120,x-12,y-122,x-11,y-88,x-17,y-82],"#c9a24a",null); /* hair strand */
+  POLY([x-20,y-124,x-12,y-146,x+8,y-152,x+20,y-138,x+18,y-124,x+8,y-134,x-8,y-133,x-16,y-128],"#1f5c33");
+  POLY([x+12,y-146,x+30,y-152,x+22,y-136],"#1f5c33"); /* hood point */
+  DISC(x-13,y-132,3,"#f5c542",null); /* leaf pin */
+  if(a.flash>0)FLASH(x-30,y-156,96,156);
+  ctx.restore();
+  if(a.hp<=0)addZzz(x,y);
+}
+function drawMage(x){
+  var m=S.mage,y=GROUND+2,bob=S.moving?Math.abs(Math.sin(S.walkPhase+3))*3.2:Math.sin(S.time*2.3)*1.6;
+  shadow(x,y+5,34);
+  ctx.save();ctx.translate(0,-bob);ctx.translate(x,y);ctx.scale(1.15,.9);ctx.translate(-x,-y);
+  if(m.hp<=0)ctx.globalAlpha=.55;
+  var sw=Math.sin(S.walkPhase+3)*4;
+  /* grey hair behind (old Bram) */
+  POLY([x-17,y-122,x+15,y-122,x+21,y-64,x+12,y-50,x+5,y-68,x-3,y-50,x-12,y-68,x-20,y-54],"#b9b4c8");
+  /* robe with star trim */
+  POLY([x-15,y-94,x+15,y-94,x+24+sw*.4,y-2,x-24-sw*.4,y-2],"#4b2a6e");
+  POLY([x+4,y-94,x+15,y-94,x+24+sw*.4,y-2,x+9,y-2],"#35204e",null);
+  LINE(x-8,y-76,x-13-sw*.3,y-10,2.6,"#6e4496");
+  LINE(x+11,y-76,x+16+sw*.3,y-10,2.6,"#45203e");
+  R(x-24-sw*.4,y-11,48,7,"#f5c542");
+  [[-14,-30],[2,-22],[13,-38],[-4,-48]].forEach(function(st){
+    R(x+st[0]-1.4,y+st[1]-4,2.8,8,"#ffe9a8",null);
+    R(x+st[0]-4,y+st[1]-1.4,8,2.8,"#ffe9a8",null);
+  });
+  /* bodice + sash + spellbook */
+  POLY([x-11,y-94,x+11,y-94,x+9,y-62,x-9,y-62],"#6e4496");
+  R(x-14,y-64,28,7,"#ff8a3d");DISC(x,y-60.5,4.4,"#67e8f9");
+  ctx.save();ctx.translate(x-19,y-52);ctx.rotate(.18);
+  B(-8,-11,17,23,"#7c2d12");R(-5,-8,11,17,"#e2d4b4");R(-5,-4,11,2,"#c9a35c");R(-5,1,11,2,"#c9a35c");
+  ctx.restore();
+  /* sleeve + hand to staff — arm lifts as he casts */
+  var castLift=m.cast>0?Math.sin(clamp(m.cast/.5,0,1)*Math.PI):0;
+  var lsx=13*castLift,lsy=-26*castLift;
+  POLY([x+10,y-90,x+26+lsx,y-76+lsy,x+29+lsx,y-54+lsy,x+13,y-60],"#4b2a6e");
+  DISC(x+27+lsx,y-64+lsy,5.4,"#ffd9b3");
+  POLY([x-12,y-90,x-24,y-72,x-19,y-52,x-10,y-62],"#40245e");
+  /* face + hair front */
+  face(x-4,y-108,"#ffd9b3","#7c3aed");
+  POLY([x-18,y-116,x-14,y-136,x+4,y-144,x+17,y-134,x+17,y-112,x+9,y-123,x-4,y-118,x-12,y-125],"#e3e0ee");
+  POLY([x-18,y-118,x-12,y-120,x-11,y-82,x-17,y-76],"#b9b4c8",null);
+  POLY([x+12,y-120,x+17,y-116,x+16,y-86,x+11,y-92],"#e3e0ee",null);
+  /* long white beard — he is an old man, and proud of it */
+  POLY([x-13,y-104,x+15,y-104,x+11,y-58,x+2,y-46,x-6,y-60,x-12,y-74],"#f0eef6");
+  LINE(x-4,y-98,x-3,y-62,2.4,"#c9c4da");
+  LINE(x+6,y-98,x+5,y-64,2.4,"#c9c4da");
+  R(x-3,y-108,11,4,"#f0eef6"); /* moustache */
+  /* tall pointed hat, bent tip */
+  ELL(x,y-128,27,7,"#35204e");
+  POLY([x-17,y-128,x-9,y-168,x+4,y-186,x+20,y-196,x+24,y-188,x+12,y-176,x+13,y-128],"#4b2a6e");
+  POLY([x-17,y-128,x-9,y-168,x-2,y-180,x-2,y-128],"#6e4496",null);
+  R(x-16,y-140,31,8,"#f5c542");B(x-4,y-141,10,10,"#d9a92e");
+  [[-8,-156],[6,-166]].forEach(function(st){
+    R(x+st[0]-1.2,y+st[1]-3.6,2.4,7.2,"#ffe9a8",null);
+    R(x+st[0]-3.6,y+st[1]-1.2,7.2,2.4,"#ffe9a8",null);
+  });
+  /* staff orb: flame for Fire school, ice crystal for Ice school */
+  var cast=m.cast>0,fl=Math.sin(S.time*11)*3,ice=m.school==="ice";
+  ctx.save();
+  ctx.translate(x+27+lsx,y-64+lsy);ctx.rotate(-.45*castLift);ctx.translate(-(x+27),-(y-64));
+  LINE(x+29,y-4,x+29,y-122,5.5,"#4a3520");
+  LINE(x+27.6,y-8,x+27.6,y-118,2,"#8a6a44");
+  if(ice){
+    POLY([x+29,y-160,x+43,y-132,x+36,y-116,x+22,y-116,x+15,y-132],"#38bdf8");
+    POLY([x+29,y-160,x+36,y-132,x+29,y-116,x+22,y-132],"#a5f3fc",null);
+    LINE(x+29,y-156,x+29,y-120,2.4,"#ffffff");
+    DISC(x+29,y-132,5,cast?"#ffffff":"#e0f2fe",null);
+  }else{
+    POLY([x+29,y-156+fl*.5,x+42,y-130,x+36,y-118,x+22,y-118,x+16,y-130],"#ff6a1f");
+    POLY([x+29,y-146+fl*.5,x+37,y-128,x+33,y-119,x+25,y-119,x+21,y-128],"#ffb37a",null);
+    DISC(x+29,y-128,6,cast?"#fff3b0":"#ffd94d",null);
+  }
+  /* school aura around the orb so Bram's element reads instantly */
+  DISC(x+29,y-132,26+Math.sin(S.time*6)*3,
+    ice?"rgba(103,232,249,.20)":"rgba(255,140,50,.22)",null);
+  if(cast){
+    DISC(x+29,y-132,38,ice?"rgba(103,232,249,.30)":"rgba(255,140,50,.34)",null);
+    ctx.strokeStyle=ice?"rgba(165,243,252,.95)":"rgba(255,179,122,.95)";ctx.lineWidth=3.6;
+    ctx.beginPath();ctx.arc(x+29,y-132,24+Math.sin(S.time*15)*3.4,0,7);ctx.stroke();
+    ctx.strokeStyle=ice?"rgba(255,255,255,.8)":"rgba(255,217,77,.85)";ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(x+29,y-132,31+Math.cos(S.time*13)*3,0,7);ctx.stroke();
+    for(var oi=0;oi<6;oi++){
+      var oa=S.time*8+oi*1.047;
+      DISC(x+29+Math.cos(oa)*30,y-132+Math.sin(oa)*30,3.2,
+        ice?"#e0f2fe":"#ffd94d",null);
+    }
+  }
+  ctx.restore();
+  if(m.flash>0)FLASH(x-28,y-200,82,200);
+  ctx.restore();
+  if(m.hp<=0)addZzz(x,y);
+}
+function addZzz(x,y){
+  ctx.fillStyle="#fff";ctx.font="900 15px system-ui";ctx.textAlign="center";
+  ctx.fillText("Z z",x+16,y-128+Math.sin(S.time*2)*3);
+}
+function drawCaptive(kind){
+  var x=W-48,y=GROUND+2;
+  shadow(x,y+5,34);
+  /* little hero in the cage, waving */
+  var wave=Math.sin(S.time*7)*5;
+  if(kind==="priest"){
+    POLY([x-13,y-52,x+13,y-52,x+17,y,x-17,y],"#e2d4b4");
+    R(x-2,y-48,4,15,"#c12747");R(x-6,y-43,12,4,"#c12747");
+    face(x-4,y-66,"#ffd9b3","#3a6ea8");
+    POLY([x-17,y-72,x-13,y-90,x+4,y-96,x+16,y-88,x+16,y-70,x+8,y-79,x-6,y-76,x-13,y-81],"#f7d774");
+    POLY([x-17,y-74,x-12,y-76,x-11,y-46,x-16,y-42],"#f2c94c",null);
+  }else if(kind==="archer"){
+    POLY([x-13,y-52,x+13,y-52,x+15,y,x-15,y],"#2e7d46");
+    R(x-13,y-34,26,6,"#6b4423");
+    POLY([x-14,y-68,x-24,y-63,x-14,y-57],"#bfa87e");
+    POLY([x+14,y-68,x+24,y-63,x+14,y-57],"#bfa87e");
+    face(x-4,y-66,"#bfa87e","#2e7d46");
+    POLY([x-17,y-72,x-12,y-92,x+6,y-98,x+17,y-86,x+16,y-70,x+7,y-80,x-7,y-77,x-13,y-82],"#1f5c33");
+  }else{
+    POLY([x-13,y-52,x+13,y-52,x+17,y,x-17,y],"#4b2a6e");
+    R(x-13,y-36,26,6,"#ff8a3d");
+    face(x-4,y-66,"#ffd9b3","#7c3aed");
+    POLY([x-16,y-72,x-12,y-88,x+4,y-94,x+15,y-86,x+15,y-70,x+7,y-78,x-6,y-75,x-12,y-80],"#e3e0ee");
+    ELL(x,y-86,22,6,"#35204e");
+    POLY([x-13,y-86,x-6,y-114,x+8,y-126,x+17,y-120,x+8,y-108,x+10,y-86],"#4b2a6e");
+  }
+  LINE(x+11,y-46,x+24,y-66+wave,8,kind==="priest"?"#e2d4b4":(kind==="archer"?"#2e7d46":"#4b2a6e"));
+  DISC(x+25,y-67+wave,5,kind==="archer"?"#bfa87e":"#ffd9b3");
+  /* iron cage */
+  ctx.fillStyle="#39415a";
+  for(var i=-2;i<=2;i++){ctx.fillRect(x+i*16-3,y-112,6,112);ctx.fillRect(x+i*16-3,y-112,2,112);}
+  ctx.fillStyle="#4a5470";
+  for(var j=-2;j<=2;j++)ctx.fillRect(x+j*16-3,y-112,2,112);
+  R(x-42,y-120,84,10,"#39415a");R(x-42,y-64,84,7,"#39415a");R(x-42,y-7,84,7,"#39415a");
+  R(x-42,y-120,84,3,"#6b7694");
+  B(x-8,y-76,16,18,"#f5c542");DISC(x,y-68,3.4,"#6b4423",null);R(x-1.6,y-68,3.2,6,"#6b4423");
+  /* help bubble */
+  var bob=Math.sin(S.time*4)*3;
+  ctx.fillStyle="#fff";
+  ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(x-36,y-160+bob,72,28,9);else ctx.rect(x-36,y-160+bob,72,28);
+  ctx.fill();ctx.strokeStyle=OUT;ctx.lineWidth=2.6;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x-7,y-132+bob);ctx.lineTo(x+9,y-132+bob);ctx.lineTo(x,y-118+bob);
+  ctx.closePath();ctx.fillStyle="#fff";ctx.fill();
+  ctx.fillStyle="#c81e1e";ctx.font="900 15px system-ui";ctx.textAlign="center";
+  ctx.fillText("HELP!",x,y-141+bob);
+}
+/* ---- Enemy sprites (facing left, 3/4 view) ---- */
+function humanoid(x,y,s,o){
+  var bob=Math.abs(Math.sin(o.phase))*3.4;
+  ctx.save();ctx.translate(x,y);ctx.scale(s*1.16,s*.9);ctx.translate(0,-bob);
+  if(o.cape){
+    var cw=Math.sin(o.phase*1.2)*5;
+    POLY([-12,-104,-34-cw,-88,-42-cw,-22,-24,-10,-8,-42],o.cape);
+    POLY([-14,-100,-29-cw,-84,-34-cw,-32,-18,-26,-10,-52],o.cape2||o.cape,null);
+  }
+  var lp=Math.sin(o.phase)*10;
+  [[-1,lp],[1,-lp]].forEach(function(L){
+    var lx=L[0]*9+L[1]*.55,fx=L[0]*9+L[1];
+    POLY([lx-7,-48,lx+7,-48,lx+6,-8,lx-6,-8],o.pants);
+    POLY([lx+2,-48,lx+7,-48,lx+6,-8,lx+1,-8],"rgba(0,0,0,.18)",null);
+    POLY([fx-8,-10,fx+7,-10,fx+3,-1,fx-13,-1,fx-14,-5],o.boot); /* boot toe left */
+    R(fx-8,-10,15,3.4,"rgba(255,255,255,.22)");
+  });
+  /* torso */
+  POLY([-19,-106,19,-106,17,-46,-17,-46],o.body);
+  POLY([-19,-106,-6,-106,-7,-46,-17,-46],o.body2||o.body,null);
+  POLY([9,-106,19,-106,17,-46,8,-46],"rgba(0,0,0,.20)",null);
+  if(o.ribs){
+    ctx.fillStyle=o.skin;
+    for(var r=0;r<3;r++){R(-14,-88+r*14,28,6,o.skin);R(-14,-88+r*14,28,2,"#ffffff");}
+    R(-3,-104,6,52,o.skin);
+  }
+  if(o.armor){
+    R(-19,-106,38,7,"rgba(255,255,255,.30)");
+    LINE(0,-98,0,-52,3,"rgba(0,0,0,.28)");
+    DISC(-11,-94,2.2,"#f5c542",null);DISC(11,-94,2.2,"#f5c542",null);
+    for(var f=0;f<2;f++)
+      POLY([-18+f*2,-52+f*8,18-f*2,-52+f*8,16-f*2,-44+f*8,-16+f*2,-44+f*8],
+        f?"rgba(0,0,0,.22)":"rgba(255,255,255,.18)",null);
+  }
+  if(o.belt){R(-18,-58,36,8,o.belt);B(-6,-59,12,10,"#f5c542");}
+  if(o.vest){
+    POLY([-19,-106,-4,-106,-6,-58,-17,-58],o.vest,null);
+    POLY([19,-106,5,-106,7,-58,17,-58],o.vest,null);
+    ELL(0,-76,10,15,o.skin,null); /* belly */
+  }
+  /* far arm */
+  LINE(14,-98,22,-62+Math.sin(o.phase)*4,11,o.body);
+  DISC(22,-60+Math.sin(o.phase)*4,6,o.skin);
+  /* weapon arm toward the Knight (left) */
+  var wind=o.windup;
+  ctx.save();ctx.translate(-14,-96);
+  ctx.rotate(wind?-2.0:-0.55+Math.sin(o.phase)*.16);
+  POLY([-20,-6,4,-7,4,6,-20,7],o.body);
+  DISC(-20,0,6.4,o.skin);
+  if(o.weapon==="sword"){
+    R(-30,-3,11,6,"#5e3a1e");DISC(-19,0,4.2,"#f5c542");
+    B(-36,-12,5,24,"#c9a35c");
+    POLY([-36,-4,-86,-2.4,-97,0,-86,2.4,-36,4],"#e8f0fa");
+    LINE(-40,0,-90,0,2,"#93a5bc");
+  }else if(o.weapon==="dagger"){
+    R(-28,-3,9,6,"#4a3520");B(-33,-8,4.4,16,"#c9a35c");
+    POLY([-33,-3.4,-58,-1.6,-66,0,-58,1.6,-33,3.4],"#e8f0fa");
+  }else if(o.weapon==="club"){
+    LINE(-22,0,-58,0,11,"#6b4423");
+    ELL(-66,0,17,14,"#8a5c2c");
+    ELL(-72,-5,9,7,"#a8743c",null);
+    [[-76,-10],[-62,-13],[-58,8],[-78,7]].forEach(function(sp){
+      POLY([sp[0],sp[1],sp[0]-7,sp[1]-6,sp[0]+4,sp[1]+3],"#d9c8a8");});
+  }else if(o.weapon==="bone"){
+    LINE(-24,0,-58,0,8,"#f5f0e0");
+    DISC(-60,-6,7,"#f5f0e0");DISC(-60,6,7,"#f5f0e0");
+    DISC(-24,-6,6,"#f5f0e0");DISC(-24,6,6,"#f5f0e0");
+  }else if(o.weapon==="axe"){
+    LINE(-22,0,-64,0,7,"#6b4423");
+    POLY([-64,-20,-44,-14,-46,0,-44,14,-64,20,-72,0],"#c7d2e0");
+    POLY([-64,-20,-56,-10,-56,10,-64,20,-72,0],"#eef4fc",null);
+  }
+  ctx.restore();
+  /* head */
+  if(o.horns){
+    POLY([-13,-132,-26,-152,-8,-142],"#f2e6cc");
+    POLY([13,-132,26,-152,8,-142],"#f2e6cc");
+    POLY([-13,-132,-20,-146,-9,-140],"#d9c8a8",null);
+  }
+  ELL(0,-120,20,21,o.skin);
+  ELL(-8,-127,11,14,"rgba(255,255,255,.20)",null);
+  ELL(9,-112,10,12,"rgba(0,0,0,.16)",null);
+  if(o.ears){
+    POLY([-14,-126,-32,-134,-15,-114],o.skin);
+    POLY([14,-126,30,-132,15,-114],o.skin);
+    POLY([-16,-124,-26,-129,-16,-117],"rgba(0,0,0,.18)",null);
+  }
+  if(o.hood){
+    POLY([-19,-118,-16,-144,2,-152,18,-142,19,-116,10,-128,-6,-130,-15,-124],o.hood);
+    POLY([-19,-120,-13,-122,-12,-92,-18,-86],o.hood,null);
+    POLY([13,-124,19,-118,18,-94,12,-100],o.hood,null);
+  }
+  if(o.hair){
+    POLY([-16,-130,-10,-146,8,-148,16,-136,14,-126,4,-134,-8,-133,-14,-124],o.hair);
+  }
+  if(o.helmet){
+    POLY([-18,-128,-14,-148,14,-148,18,-128,12,-122,-12,-122],o.helmet);
+    R(-18,-130,36,6,"rgba(255,255,255,.28)");
+    POLY([-4,-148,4,-148,3,-128,-3,-128],"rgba(0,0,0,.22)",null);
+  }
+  /* angry brows + eyes */
+  LINE(-13,-130,-4,-126,3.4,"rgba(20,16,30,.85)");
+  LINE(12,-130,4,-126,3.4,"rgba(20,16,30,.85)");
+  EYE(-8,-120,4.9,o.eye||"#2b2118");
+  EYE(8,-120,4.9,o.eye||"#2b2118");
+  if(o.mask){
+    POLY([-15,-116,15,-116,13,-100,-13,-100],o.mask);
+    LINE(-10,-109,10,-109,2.4,"rgba(255,255,255,.25)");
+  }else if(o.teeth){
+    POLY([-11,-108,11,-108,8,-99,-8,-99],"#5e1f14");
+    R(-9,-108,5,7,"#ffffff");R(4,-108,5,7,"#ffffff");
+    R(-4,-103,4,5,"#ffffff");
+  }else if(o.grin){
+    ctx.strokeStyle="rgba(40,24,16,.85)";ctx.lineWidth=2.8;ctx.lineCap="round";
+    ctx.beginPath();ctx.arc(0,-110,8,.3,2.7);ctx.stroke();
+  }else{
+    LINE(-6,-105,6,-105,3,"rgba(40,24,16,.8)");
+  }
+  if(o.nose)POLY([-2,-118,3,-112,-3,-110],o.skin,null);
+  if(o.beard){
+    POLY([-13,-112,13,-112,9,-88,0,-82,-9,-88],o.beard);
+    LINE(-6,-106,-4,-90,2.4,"rgba(0,0,0,.22)");
+    LINE(5,-106,4,-90,2.4,"rgba(0,0,0,.22)");
+  }
+  ctx.restore();
+}
+function quadruped(x,y,s,o){
+  var bob=Math.abs(Math.sin(o.phase))*2.6;
+  ctx.save();ctx.translate(x,y);ctx.scale(s*1.16,s*.9);ctx.translate(0,-bob);
+  /* tail */
+  if(o.tail){
+    ctx.strokeStyle=o.tail;ctx.lineWidth=o.tailW||7;ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(44,-64);
+    ctx.quadraticCurveTo(64,-74,62+Math.sin(o.phase*1.4)*5,-44);ctx.stroke();
+    if(o.tailTuft)DISC(62+Math.sin(o.phase*1.4)*5,-42,7,o.tailTuft);
+  }
+  var lp=Math.sin(o.phase)*10;
+  /* far legs */
+  [[-24,-lp],[26,lp]].forEach(function(L){
+    POLY([L[0]-6+L[1]*.4,-38,L[0]+6+L[1]*.4,-38,L[0]+5+L[1],-4,L[0]-5+L[1],-4],o.leg2||o.leg);
+    R(L[0]-7+L[1],-7,15,7,o.hoof||o.leg2||o.leg);
+  });
+  /* body */
+  ELL(2,-58,50,30,o.body);
+  ELL(-6,-68,38,20,o.body2||o.body,null);
+  ELL(4,-40,38,15,"rgba(0,0,0,.14)",null);
+  if(o.spots){
+    ELL(-22,-66,15,11,o.spots,null);ELL(14,-52,18,13,o.spots,null);
+    ELL(32,-70,11,9,o.spots,null);ELL(-2,-76,10,7,o.spots,null);
+  }
+  if(o.fluff){
+    for(var f=0;f<8;f++){
+      var fx=-42+f*12.5,fy=-84+((f%2)*8);
+      DISC(fx,fy,13,o.body);DISC(fx-3,fy-4,6,"rgba(255,255,255,.5)",null);
+    }
+    for(var f2=0;f2<6;f2++)DISC(-34+f2*14,-36+((f2%2)*5),11,o.body);
+  }
+  if(o.spikes){
+    for(var sp=0;sp<5;sp++)
+      POLY([-34+sp*18,-82,-26+sp*18,-102,-16+sp*18,-80],o.spikes);
+  }
+  if(o.mane){
+    for(var mn=0;mn<5;mn++)
+      POLY([-48+mn*4,-88+mn*3,-62+mn*3,-66+mn*8,-44+mn*4,-58+mn*6],o.mane);
+  }
+  /* near legs */
+  [[-32,lp],[34,-lp]].forEach(function(L){
+    POLY([L[0]-7+L[1]*.4,-40,L[0]+7+L[1]*.4,-40,L[0]+6+L[1],-4,L[0]-6+L[1],-4],o.leg);
+    R(L[0]-8+L[1],-8,16,8,o.hoof||o.leg);
+    R(L[0]-8+L[1],-8,16,3,"rgba(255,255,255,.25)");
+  });
+  /* head (left) */
+  if(o.horns){
+    POLY([-58,-88,-72,-108,-46,-96],"#f2e6cc");
+    POLY([-34,-90,-34,-112,-20,-94],"#f2e6cc");
+    POLY([-58,-88,-66,-100,-48,-94],"#d9c8a8",null);
+  }
+  if(o.ears){
+    POLY([-56,-82,-62,-104,-42,-90],o.head);
+    POLY([-30,-86,-26,-106,-14,-88],o.head);
+    POLY([-53,-86,-56,-97,-45,-89],"rgba(0,0,0,.20)",null);
+  }
+  ELL(-48,-70,27,23,o.head);
+  ELL(-56,-78,14,12,o.head2||o.head,null);
+  /* snout / muzzle */
+  ELL(-70,-60,15,12,o.snout||o.head);
+  DISC(-78,-62,3,"#3a2a2a",null);DISC(-68,-58,3,"#3a2a2a",null);
+  ctx.strokeStyle="rgba(40,24,16,.7)";ctx.lineWidth=2.4;ctx.lineCap="round";
+  ctx.beginPath();ctx.arc(-70,-54,7,.4,2.4);ctx.stroke();
+  if(o.fangs){POLY([-78,-52,-71,-52,-75,-40],"#ffffff");POLY([-64,-50,-58,-50,-61,-41],"#ffffff");}
+  if(o.ring){
+    ctx.strokeStyle="#f5c542";ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(-72,-42,9,0,7);ctx.stroke();
+  }
+  LINE(-62,-84,-50,-80,3.4,"rgba(20,16,30,.8)"); /* angry brow */
+  EYE(-54,-74,4.4,o.eye||"#2b2118");
+  ctx.restore();
+}
+function drawEnemy(e){
+  var x=e.x,y=e.y,s=e.scale,wind=e.state==="windup"&&!e.dead;
+  if(wind)x+=rnd(-2.5,2.5);
+  shadow(x,GROUND+6,(e.boss?62:40)*s);
+  var ph=e.phase;
+  switch(e.kind){
+    case "chicken":case "rooster":case "crow":case "bat":{
+      var flap=Math.sin(ph*2.4)*10;
+      ctx.save();ctx.translate(x,y);ctx.scale(s*1.14,s*.92);
+      if(e.kind==="bat"){
+        /* membranous wings */
+        [-1,1].forEach(function(sd){
+          var wy=-74+(sd<0?-flap:flap);
+          POLY([sd*8,-70,sd*58,wy,sd*50,-48,sd*38,-58,sd*30,-44,sd*18,-56,sd*10,-46],"#4a3a5e");
+          POLY([sd*10,-68,sd*46,wy+6,sd*38,-54,sd*24,-58,sd*14,-52],"#63507e",null);
+          LINE(sd*10,-68,sd*56,wy+2,3,"#33263e");
+        });
+        ELL(0,-58,19,23,"#3a3350");
+        ELL(0,-50,11,14,"#554a72",null);
+        POLY([-13,-76,-17,-100,-4,-84],"#3a3350");
+        POLY([13,-76,17,-100,4,-84],"#3a3350");
+        POLY([-12,-80,-14,-94,-7,-84],"#e0788a",null);
+        POLY([12,-80,14,-94,7,-84],"#e0788a",null);
+        EYE(-7,-66,4.4,"#ff3b30");EYE(7,-66,4.4,"#ff3b30");
+        POLY([-8,-52,8,-52,5,-44,-5,-44],"#5e1f14");
+        POLY([-6,-52,-1,-52,-4,-42],"#ffffff");POLY([2,-52,7,-52,4,-42],"#ffffff");
+      }else{
+        var crow=e.kind==="crow";
+        var body=crow?"#2e3444":"#ffffff",shade=crow?"#454e66":"#f0e2c8";
+        var wing=crow?"#3d465e":(e.kind==="rooster"?"#e07840":"#f7ecd8");
+        if(e.fly)ctx.translate(0,-12+Math.sin(ph*2)*4);
+        else{ /* scratching legs */
+          var st=Math.sin(ph*2)*6;
+          LINE(-6+st,-24,-8+st,-2,4,"#f5a623");LINE(8-st,-24,10-st,-2,4,"#f5a623");
+          LINE(-14+st,-2,-2+st,-2,4,"#e08a10");LINE(4-st,-2,16-st,-2,4,"#e08a10");
+        }
+        /* tail feathers */
+        if(e.kind==="rooster"){
+          POLY([22,-62,48,-98,40,-58],"#1f7a4d");
+          POLY([26,-56,56,-82,42,-48],"#2563eb");
+          POLY([20,-52,50,-62,38,-40],"#e0531f");
+          POLY([24,-66,42,-104,34,-64],"#2e9e63",null);
+        }else if(crow){
+          POLY([24,-58,58,-48,56,-36,26,-42],"#232936");
+          LINE(30,-50,54,-43,2.4,"#454e66");
+        }else{
+          POLY([24,-60,44,-76,40,-48],"#f0e2c8");
+          POLY([26,-52,46,-58,38,-40],"#ffffff");
+        }
+        ELL(0,-48,34,26,body);
+        ELL(-8,-58,24,17,crow?"#3d465e":"#ffffff",null);
+        ELL(4,-34,24,13,shade,null);
+        /* layered wing */
+        var wy2=e.fly?-flap*.8:Math.sin(ph*2)*3;
+        POLY([-16,-62+wy2,20,-58+wy2,14,-34,-12,-36],wing);
+        LINE(-10,-54+wy2,12,-50+wy2,3,"rgba(0,0,0,.18)");
+        LINE(-8,-45+wy2,10,-42+wy2,3,"rgba(0,0,0,.14)");
+        if(e.kind==="rooster")ELL(2,-52+wy2,13,9,"#c12747",null);
+        /* head */
+        ELL(-32,-72,17,16,body);
+        if(crow){
+          POLY([-46,-76,-72,-68,-46,-62],"#1c212e"); /* beak */
+          LINE(-48,-70,-66,-68,2,"#454e66");
+        }else{
+          POLY([-46,-76,-66,-70,-46,-64],"#f5a623");
+          POLY([-46,-64,-60,-58,-44,-57],"#e08a10",null);
+          /* comb + wattle */
+          DISC(-40,-88,7.5,"#dc2626");DISC(-30,-91,8,"#e83a3a");DISC(-20,-87,7,"#dc2626");
+          ELL(-40,-54,6,9,"#dc2626");
+          if(e.kind==="rooster")ELL(-24,-56,5,8,"#c12747");
+        }
+        EYE(-36,-74,4.2,crow?"#f5c542":"#2b2118");
+        LINE(-43,-82,-31,-79,3,"rgba(20,16,30,.75)");
+      }
+      ctx.restore();break;}
+    case "sheep":
+      quadruped(x,y,s,{phase:ph,body:"#e2d4b4",body2:"#ffffff",head:"#6b5a50",head2:"#7d6a5e",
+        snout:"#8a7668",leg:"#5a4a42",leg2:"#4a3c34",hoof:"#33291f",fluff:1,ears:1,
+        tail:"#e2d4b4",tailW:9});
+      DISC(x-38*s,y-104*s,12*s,"#ffffff");DISC(x-24*s,y-110*s,10*s,"#e2d4b4"); /* wool topknot */
+      break;
+    case "cow":
+      quadruped(x,y,s,{phase:ph,body:"#ffffff",body2:"#e2d4b4",spots:"#4a3a32",head:"#ffffff",
+        head2:"#e2d4b4",snout:"#f2b8c6",leg:"#e8ddd2",leg2:"#d8c8b8",hoof:"#4a3a32",
+        horns:1,ears:1,tail:"#d8c8b8",tailTuft:"#4a3a32"});
+      ELL(x+8*s,y-30*s,15*s,10*s,"#f2b8c6"); /* udder */
+      break;
+    case "bull":
+      quadruped(x,y,s,{phase:ph,body:"#6b4232",body2:"#7d5040",head:"#7a4c38",head2:"#8a5c46",
+        snout:"#9a6a52",leg:"#54332a",leg2:"#442a22",hoof:"#2e1c16",
+        horns:1,ears:1,ring:1,tail:"#54332a",tailTuft:"#2e1c16",eye:"#c81e1e"});
+      if(wind){ /* snort steam */
+        ELL(x-96*s,y-56*s,11*s,7*s,"rgba(255,255,255,.85)",null);
+        ELL(x-112*s,y-48*s,8*s,5.4*s,"rgba(255,255,255,.7)",null);
+        LINE(x-40*s,y-34*s,x+30*s,y-34*s,4*s,"rgba(0,0,0,.25)");
+      }
+      break;
+    case "boar":
+      quadruped(x,y,s,{phase:ph,body:"#7a5a44",body2:"#8a6a50",head:"#8a6a50",head2:"#9a7a5e",
+        snout:"#b88a6e",leg:"#5e4434",leg2:"#4c3628",hoof:"#33241a",
+        ears:1,spikes:"#4a3628",tail:"#4a3628",tailW:5});
+      POLY([x-84*s,y-48*s,x-68*s,y-50*s,x-80*s,y-36*s],"#ffffff"); /* tusk */
+      POLY([x-72*s,y-44*s,x-60*s,y-45*s,x-68*s,y-34*s],"#f2e6cc");
+      break;
+    case "wolf":case "hellhound":{
+      var hell=e.kind==="hellhound";
+      quadruped(x,y,s,{phase:ph,body:hell?"#3a2a30":"#8a93a6",body2:hell?"#4a3438":"#9aa4b8",
+        head:hell?"#4a3438":"#9aa4b8",head2:hell?"#5e4046":"#aeb8c8",
+        snout:hell?"#6e4a50":"#6b7688",leg:hell?"#2e2126":"#6b7688",leg2:hell?"#241a1e":"#5a6474",
+        hoof:hell?"#1a1216":"#454e5e",ears:1,fangs:1,
+        tail:hell?"#ff6a1f":"#6b7688",tailW:hell?6:10,tailTuft:hell?"#ffd94d":null,
+        spikes:hell?"#ff8a3d":null,eye:hell?"#ffd94d":"#2b4a6e"});
+      if(hell&&Math.random()<.6)burst(x+rnd(-30,40)*s,y-rnd(50,96)*s,"#ff8a3d",1,30);
+      break;}
+    case "scarecrow":case "pumpkin":{
+      ctx.save();ctx.translate(x,y);ctx.scale(s*1.14,s*.92);
+      var sway=Math.sin(ph*.7)*3.4;
+      LINE(0,-108,0,0,9,"#7a5a2c"); /* pole */
+      LINE(-52,-92+sway,52,-92-sway,8,"#8a6a3a"); /* crossbar */
+      /* straw hands */
+      [-1,1].forEach(function(sd){
+        for(var st2=0;st2<4;st2++)
+          LINE(sd*50,-92-sd*sway,sd*(60+st2*2),-100-sd*sway+st2*6,3.4,"#f2c94c");
+      });
+      /* patched shirt + trousers */
+      POLY([-22,-96,22,-96,19,-42,-19,-42],"#4a6b8a");
+      POLY([-22,-96,-7,-96,-8,-42,-19,-42],"#5c82a6",null);
+      B(4,-72,14,14,"#c94f38");LINE(4,-72,18,-58,2,"#f8fafc");LINE(18,-72,4,-58,2,"#f8fafc");
+      R(-22,-52,44,7,"#8a5c2c"); /* rope belt */
+      POLY([-17,-44,-3,-44,-4,-8,-16,-8],"#6b5a44");
+      POLY([4,-44,17,-44,16,-8,5,-8],"#5e4e3a");
+      for(var sf=0;sf<3;sf++){
+        LINE(-12+sf*4,-10,-16+sf*5,0,3,"#f2c94c");
+        LINE(8+sf*4,-10,6+sf*5,0,3,"#e8b84b");
+      }
+      /* crow perched on the arm */
+      ELL(38,-104-sway,11,8,"#2e3444");
+      DISC(29,-110-sway,6,"#2e3444");POLY([24,-111-sway,14,-108-sway,24,-105-sway],"#1c212e",null);
+      DISC(28,-111-sway,1.8,"#f5c542",null);
+      if(e.kind==="pumpkin"){
+        ELL(0,-118,23,21,"#e07820");
+        ELL(-9,-122,12,16,"#f08c2e",null);
+        LINE(-14,-136,-14,-100,2.6,"rgba(140,70,10,.55)");
+        LINE(14,-136,14,-100,2.6,"rgba(140,70,10,.55)");
+        POLY([-4,-138,5,-138,8,-150,0,-152],"#3f7d3a");
+        POLY([-15,-124,-6,-124,-10,-114],"#3a2410"); /* carved eyes */
+        POLY([6,-124,15,-124,10,-114],"#3a2410");
+        DISC(-10,-119,2,"#ffd94d",null);DISC(10,-119,2,"#ffd94d",null);
+        POLY([-14,-106,14,-106,10,-97,4,-103,-2,-97,-8,-103,-12,-97],"#3a2410");
+        R(-8,-104,4,4,"#ffd94d");R(3,-104,4,4,"#ffd94d");
+      }else{
+        ELL(0,-118,19,20,"#f2d8a8");
+        ELL(-6,-124,11,13,"#f7e4bc",null);
+        /* straw hat */
+        ELL(0,-136,34,8,"#d9a92e");
+        POLY([-18,-136,-13,-156,13,-156,18,-136],"#e8c85a");
+        R(-15,-143,30,6,"#c94f38");
+        for(var sh=0;sh<4;sh++)LINE(-16+sh*9,-132,-20+sh*10,-118,3,"#f2c94c");
+        /* button eyes + stitched grin */
+        DISC(-7,-120,3.6,"#232038");DISC(8,-120,3.6,"#232038");
+        LINE(-9,-122,-5,-118,1.6,"#f8fafc");LINE(6,-122,10,-118,1.6,"#f8fafc");
+        ctx.strokeStyle="#8a5c2c";ctx.lineWidth=2.8;ctx.lineCap="round";
+        ctx.beginPath();ctx.arc(0,-112,10,.35,2.75);ctx.stroke();
+        [-7,0,7].forEach(function(mx){LINE(mx,-106+Math.abs(mx)*.35,mx,-100+Math.abs(mx)*.35,2.2,"#8a5c2c");});
+        ELL(-13,-109,4.6,3,"rgba(232,120,64,.5)",null);
+        ELL(13,-109,4.6,3,"rgba(232,120,64,.5)",null);
+      }
+      ctx.restore();break;}
+    case "goblin":
+      humanoid(x,y,s,{phase:ph,skin:"#5da85a",body:"#7a5a3a",body2:"#8a6a44",pants:"#5e4630",
+        boot:"#3f2f20",ears:1,teeth:1,weapon:"dagger",windup:wind,belt:"#4a3628",eye:"#c81e1e"});
+      DISC(x-4*s,y-152*s,4*s,"#f5c542"); /* stolen earring glint */
+      break;
+    case "bandit":
+      humanoid(x,y,s,{phase:ph,skin:"#e8b88a",body:"#5e4a6e",body2:"#6e5a80",pants:"#3f3a4a",
+        boot:"#2e2a36",hood:"#463a56",mask:"#2e2a36",weapon:"sword",windup:wind,
+        cape:"#3a2f4a",cape2:"#463a56",belt:"#2e2a36"});
+      break;
+    case "skeleton":case "mummy":{
+      var bone=e.kind==="skeleton"?"#d9cdb2":"#cbb894";
+      humanoid(x,y,s,{phase:ph,skin:bone,body:bone,body2:"#ffffff",pants:bone,
+        boot:bone,ribs:1,eye:"#ff3b30",weapon:"bone",windup:wind,teeth:e.kind==="skeleton"});
+      if(e.kind==="mummy"){
+        R(x-18*s,y-140*s,36*s,7*s,"#cbb98e");R(x-18*s,y-112*s,36*s,6*s,"#cbb98e");
+        R(x-19*s,y-84*s,38*s,7*s,"#cbb98e");R(x-19*s,y-60*s,38*s,6*s,"#bfa87c");
+        LINE(x+16*s,y-70*s,x+30*s,y-34*s,7*s,"#e8dcc0"); /* trailing bandage */
+        LINE(x-16*s,y-96*s,x-28*s,y-64*s,6*s,"#dcc9a0");
+      }else{
+        /* cracked skull, hollow sockets, grinning teeth */
+        LINE(x+6*s,y-142*s,x+11*s,y-132*s,2.2*s,"#8a7a5e");
+        LINE(x+11*s,y-132*s,x+7*s,y-126*s,2*s,"#8a7a5e");
+        DISC(x-9*s,y-121*s,7*s,"#16101c",null);DISC(x+9*s,y-121*s,7*s,"#16101c",null);
+        DISC(x-9*s,y-121*s,2.6*s,"#ff3b30",null);DISC(x+9*s,y-121*s,2.6*s,"#ff3b30",null);
+        POLY([x-4*s,y-114*s,x+4*s,y-114*s,x,y-106*s],"#2a2118",null); /* nose hole */
+        R(x-11*s,y-106*s,22*s,11*s,"#c4b696");
+        for(var th=0;th<5;th++)R(x+(-9+th*4.4)*s,y-106*s,1.8*s,11*s,"#6e5c42");
+        R(x-11*s,y-101*s,22*s,1.8*s,"#6e5c42");
+        /* tattered sash + rusty round shield */
+        POLY([x-17*s,y-104*s,x+17*s,y-92*s,x+17*s,y-80*s,x-17*s,y-92*s],"#5e2a30",null);
+        ELL(x+30*s,y-72*s,17*s,21*s,"#5e4a3a");
+        ELL(x+30*s,y-72*s,12*s,16*s,"#6e5a46",null);
+        DISC(x+30*s,y-72*s,4.4*s,"#8a6a3a");
+      }
+      break;}
+    case "darkknight":
+      humanoid(x,y,s,{phase:ph,skin:"#454c66",body:"#2e3244",body2:"#454c66",pants:"#262a38",
+        boot:"#1a1d28",horns:1,helmet:"#3a4058",eye:"#ff3b30",weapon:"sword",windup:wind,
+        armor:1,belt:"#7c1d3f",cape:"#1e1428",cape2:"#2a1c38"});
+      /* plume + glowing chest rune */
+      POLY([x-2*s,y-150*s,x-26*s,y-158*s,x-34*s,y-142*s,x-12*s,y-140*s],"#7c1d3f");
+      DISC(x,y-84*s,5*s,"#ff3b30");DISC(x,y-84*s,2.2*s,"#ffd1d1",null);
+      break;
+    case "demon":case "demonking":{
+      /* bat wings behind */
+      var wf=Math.sin(ph*1.7)*11*s;
+      POLY([x+12*s,y-100*s,x+92*s,y-152*s-wf,x+76*s,y-92*s,x+98*s,y-74*s,x+70*s,y-52*s,x+16*s,y-58*s],"#4a1420");
+      POLY([x+14*s,y-96*s,x+72*s,y-132*s-wf,x+62*s,y-88*s,x+76*s,y-76*s,x+54*s,y-60*s,x+18*s,y-64*s],"#6e1f30",null);
+      LINE(x+14*s,y-98*s,x+90*s,y-150*s-wf,4*s,"#2e0d14");
+      humanoid(x,y,s,{phase:ph,skin:"#c0392b",body:"#7c1d2e",body2:"#96263a",pants:"#4a1420",
+        boot:"#2e0d14",horns:1,teeth:1,eye:"#ffd94d",weapon:"sword",windup:wind,
+        armor:1,belt:"#3a0f1a"});
+      /* tail with spade tip */
+      ctx.strokeStyle="#96263a";ctx.lineWidth=6*s;ctx.lineCap="round";
+      ctx.beginPath();ctx.moveTo(x+14*s,y-52*s);
+      ctx.quadraticCurveTo(x+52*s,y-40*s,x+58*s,y-76*s+Math.sin(ph*1.6)*6*s);ctx.stroke();
+      POLY([x+58*s,y-92*s+Math.sin(ph*1.6)*6*s,x+68*s,y-72*s+Math.sin(ph*1.6)*6*s,
+            x+58*s,y-64*s+Math.sin(ph*1.6)*6*s,x+48*s,y-72*s+Math.sin(ph*1.6)*6*s],"#c0392b");
+      if(e.kind==="demonking"){
+        POLY([x-22*s,y-146*s,x+22*s,y-146*s,x+19*s,y-132*s,x-19*s,y-132*s],"#f5c542");
+        POLY([x-22*s,y-146*s,x-18*s,y-164*s,x-10*s,y-146*s],"#ffd94d");
+        POLY([x-6*s,y-146*s,x,y-168*s,x+6*s,y-146*s],"#ffd94d");
+        POLY([x+10*s,y-146*s,x+18*s,y-164*s,x+22*s,y-146*s],"#ffd94d");
+        DISC(x,y-139*s,4.4*s,"#ff3b30");DISC(x-14*s,y-139*s,3*s,"#67e8f9",null);
+        DISC(x+14*s,y-139*s,3*s,"#a78bfa",null);
+        if(Math.random()<.7)burst(x+rnd(-40,50)*s,y-rnd(20,150)*s,"#ff8a3d",1,26);
+      }
+      break;}
+    case "ogre":
+      humanoid(x,y,s,{phase:ph,skin:"#6da85e",body:"#8a6a44",body2:"#9a7a50",pants:"#5e4a32",
+        boot:"#3f2f20",teeth:1,eye:"#3a2410",weapon:"club",windup:wind,
+        vest:"#6b4a2e",belt:"#54382a",hair:"#3f2f20"});
+      DISC(x+17*s,y-122*s,5*s,"#f5c542"); /* earring */
+      R(x-20*s,y-104*s,7*s,16*s,"#5a8a4e"); /* moss patch */
+      break;
+    case "imp":{
+      var wf2=Math.sin(ph*2.2)*9*s;
+      POLY([x+10*s,y-92*s,x+64*s,y-128*s-wf2,x+54*s,y-84*s,x+68*s,y-70*s,x+44*s,y-56*s,x+12*s,y-60*s],"#7c2a10");
+      POLY([x+12*s,y-88*s,x+50*s,y-112*s-wf2,x+44*s,y-82*s,x+54*s,y-72*s,x+36*s,y-62*s,x+14*s,y-64*s],"#a83a14",null);
+      humanoid(x,y,s,{phase:ph,skin:"#e0531f",body:"#a83a14",body2:"#c04a1e",pants:"#7c2a10",
+        boot:"#5e1f0a",horns:1,teeth:1,eye:"#ffd94d",weapon:"dagger",windup:wind,belt:"#5e1f0a"});
+      /* flame hair */
+      var fl4=Math.sin(S.time*12+ph)*3*s;
+      POLY([x-12*s,y-138*s,x-6*s,y-160*s+fl4,x+1*s,y-144*s,x+7*s,y-164*s-fl4,x+13*s,y-140*s],"#ff8a3d");
+      POLY([x-6*s,y-140*s,x,y-152*s+fl4,x+6*s,y-141*s],"#ffd94d",null);
+      break;}
+    case "spider":{
+      ctx.save();ctx.translate(x,y);ctx.scale(s*1.14,s*.92);
+      ctx.strokeStyle="#2c2138";ctx.lineCap="round";
+      for(var l=0;l<4;l++){
+        var lx=-26+l*19,step=Math.sin(ph*2+l*1.7)*8;
+        ctx.lineWidth=8;
+        ctx.beginPath();ctx.moveTo(lx,-46);ctx.lineTo(lx-22,-78+step);ctx.lineTo(lx-34,-4);ctx.stroke();
+        ctx.beginPath();ctx.moveTo(lx+10,-46);ctx.lineTo(lx+30,-78-step);ctx.lineTo(lx+42,-4);ctx.stroke();
+        ctx.strokeStyle="#4a3560";ctx.lineWidth=3;
+        ctx.beginPath();ctx.moveTo(lx,-46);ctx.lineTo(lx-22,-78+step);ctx.stroke();
+        ctx.strokeStyle="#2c2138";
+      }
+      /* abdomen with hourglass marking */
+      ELL(20,-62,36,30,"#4a3560");
+      ELL(12,-74,24,18,"#5e4478",null);
+      POLY([14,-84,30,-84,22,-68],"#c0392b",null);
+      POLY([14,-52,30,-52,22,-66],"#c0392b",null);
+      DOTS(2,-84,36,34,"rgba(255,255,255,.16)",9);
+      /* cephalothorax + eye cluster */
+      ELL(-26,-56,24,21,"#3a2a4c");
+      ELL(-34,-64,14,11,"#4a3560",null);
+      EYE(-40,-62,5,"#ff3b30");EYE(-28,-66,4.2,"#ff3b30");
+      DISC(-34,-52,3,"#ff8a7a",null);DISC(-22,-54,2.6,"#ff8a7a",null);
+      /* dripping fangs */
+      POLY([-46,-44,-37,-44,-42,-26],"#f8fafc");
+      POLY([-32,-42,-24,-42,-28,-27],"#e8f0fa");
+      DISC(-42,-23,2.6,"#a3e635",null);
+      ctx.restore();break;}
+    case "treant":{
+      ctx.save();ctx.translate(x,y);ctx.scale(s*1.14,s*.92);
+      var sw2=Math.sin(ph*.6)*4;
+      /* root feet */
+      POLY([-24,-16,-6,-16,-14,0,-34,0],"#54382a");
+      POLY([6,-16,24,-16,36,0,14,0],"#4a3024");
+      /* gnarled trunk */
+      POLY([-24,-118,24,-118,19,-8,-19,-8],"#6b4a2e");
+      POLY([-24,-118,-8,-118,-9,-8,-19,-8],"#7d5a38",null);
+      POLY([10,-118,24,-118,19,-8,9,-8],"#54382a",null);
+      LINE(-14,-108,-12,-30,3,"#4a3024");
+      LINE(14,-104,12,-36,3,"#3f281c");
+      LINE(-4,-96,-2,-52,2.6,"#54382a");
+      ELL(13,-66,7,10,"#4a3024",null);ELL(13,-66,3.4,5.4,"#2e1c12",null); /* knot */
+      /* branch arms with twig fingers */
+      ctx.strokeStyle="#6b4a2e";ctx.lineCap="round";ctx.lineWidth=14;
+      ctx.beginPath();ctx.moveTo(-18,-102);ctx.lineTo(-58,-72+sw2);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(18,-102);ctx.lineTo(54,-122-sw2);ctx.stroke();
+      ctx.lineWidth=6;
+      [[-58,-72+sw2,-74,-84+sw2],[-58,-72+sw2,-76,-66+sw2],[-58,-72+sw2,-70,-54+sw2],
+       [54,-122-sw2,70,-136-sw2],[54,-122-sw2,72,-118-sw2],[54,-122-sw2,66,-106-sw2]
+      ].forEach(function(br){ctx.beginPath();ctx.moveTo(br[0],br[1]);ctx.lineTo(br[2],br[3]);ctx.stroke();});
+      DISC(-64,-80+sw2,9,"#2e6b3e");DISC(62,-130-sw2,10,"#35784a");
+      /* leafy canopy */
+      DISC(-30,-140,27,"#2e6b3e");DISC(28,-142,28,"#2e6b3e");
+      DISC(0,-160,32,"#35784a");DISC(-16,-150,24,"#3f8a54",null);
+      DISC(18,-152,20,"#2e6b3e",null);
+      DOTS(-44,-176,88,52,"rgba(255,255,255,.20)",11);
+      /* apples + hanging moss */
+      [[-26,-148],[12,-166],[30,-136],[-4,-140]].forEach(function(ap){
+        DISC(ap[0],ap[1],5,"#dc2626");R(ap[0]-1,ap[1]-9,2.4,5,"#54382a");});
+      LINE(-34,-122,-36,-98,4,"#3f8a54");LINE(36,-124,38,-102,4,"#35784a");
+      /* face in the bark */
+      ELL(-9,-94,6,8,"#2e1c12");ELL(10,-94,6,8,"#2e1c12");
+      DISC(-9,-95,2.6,"#ffd94d",null);DISC(10,-95,2.6,"#ffd94d",null);
+      LINE(-15,-104,-4,-100,4,"#3f281c");LINE(16,-104,5,-100,4,"#3f281c");
+      POLY([-10,-72,11,-72,6,-60,-6,-60],"#2e1c12");
+      POLY([-6,-72,-1,-72,-4,-65],"#f2e6cc",null);
+      /* beard of moss */
+      POLY([-12,-62,13,-62,7,-38,0,-46,-7,-38],"#3f7d4a");
+      ctx.restore();break;}
+    case "mushroom":{
+      ctx.save();ctx.translate(x,y);ctx.scale(s*1.14,s*.92);
+      var hop=Math.abs(Math.sin(ph))*8;
+      ctx.translate(0,-hop);
+      ELL(-12,-4,11,6,"#8a5c2c");ELL(13,-4,11,6,"#7a4a26"); /* feet */
+      POLY([-18,-58,18,-58,15,-6,-15,-6],"#f7ead2");
+      POLY([5,-58,18,-58,15,-6,6,-6],"#ecd9b8",null);
+      LINE(-20,-40,-32,-26+Math.sin(ph*2)*4,9,"#f7ead2"); /* arms */
+      LINE(20,-40,32,-28-Math.sin(ph*2)*4,9,"#ecd9b8");
+      DISC(-33,-25+Math.sin(ph*2)*4,5.6,"#f7ead2");
+      DISC(33,-27-Math.sin(ph*2)*4,5.6,"#ecd9b8");
+      /* cap */
+      POLY([-44,-58,-38,-88,-14,-102,16,-102,38,-88,44,-58,24,-50,-24,-50],"#c94f38");
+      POLY([-44,-58,-38,-88,-14,-102,0,-102,-2,-52,-24,-50],"#dc6248",null);
+      ELL(-22,-82,10,7,"#ffffff",null);ELL(14,-76,12,8,"#ffffff",null);
+      ELL(-2,-94,8,6,"#ffffff",null);ELL(28,-90,7,5,"#f7ead2",null);
+      R(-44,-60,88,6,"#a83a28");
+      /* face */
+      EYE(-9,-42,4.4,"#2b2118");EYE(9,-42,4.4,"#2b2118");
+      LINE(-14,-50,-5,-47,3,"rgba(90,58,32,.8)");
+      LINE(14,-50,5,-47,3,"rgba(90,58,32,.8)");
+      ctx.strokeStyle="#8a5c2c";ctx.lineWidth=2.8;ctx.lineCap="round";
+      ctx.beginPath();ctx.arc(0,-34,7,.35,2.75);ctx.stroke();
+      ELL(-16,-32,5,3.2,"rgba(244,150,160,.6)",null);
+      ELL(16,-32,5,3.2,"rgba(244,150,160,.6)",null);
+      if(Math.random()<.35)burst(x+rnd(-30,30)*s,y-rnd(70,104)*s,"#f7ead2",1,18); /* spores */
+      ctx.restore();break;}
+    case "slime":{
+      ctx.save();ctx.translate(x,y);ctx.scale(s*1.14,s*.92);
+      var sq=1+Math.sin(ph*1.8)*.13;
+      ctx.scale(2-sq,sq);
+      POLY([-40,-4,-42,-38,-26,-66,0,-76,28,-68,42,-40,40,-4],"rgba(94,205,140,.92)");
+      POLY([-40,-4,-42,-38,-26,-66,-8,-72,-10,-4],"rgba(140,235,175,.85)",null);
+      ELL(-18,-56,13,9,"rgba(255,255,255,.65)",null);
+      DISC(-24,-62,4,"rgba(255,255,255,.8)",null);
+      /* inner bubbles + core */
+      DISC(16,-30,7,"rgba(255,255,255,.35)",null);
+      DISC(-8,-20,5,"rgba(255,255,255,.3)",null);
+      DISC(24,-48,4.4,"rgba(255,255,255,.4)",null);
+      ELL(2,-34,11,9,"rgba(46,160,90,.55)",null);
+      /* face */
+      EYE(-13,-44,5,"#14532d");EYE(12,-44,5,"#14532d");
+      ctx.strokeStyle="#14532d";ctx.lineWidth=3;ctx.lineCap="round";
+      ctx.beginPath();ctx.arc(0,-34,8,.4,2.7);ctx.stroke();
+      ELL(-22,-33,5.4,3.4,"rgba(120,230,160,.8)",null);
+      ELL(22,-33,5.4,3.4,"rgba(120,230,160,.8)",null);
+      ctx.restore();break;}
+    case "frog":{
+      ctx.save();ctx.translate(x,y);ctx.scale(s*1.14,s*.92);
+      var hop2=Math.abs(Math.sin(ph))*-13;
+      ctx.translate(0,hop2);
+      /* hind leg */
+      ELL(30,-22,20,15,"#3f9e46");
+      POLY([34,-12,54,-4,54,0,30,0],"#357a3c");
+      ELL(2,-40,46,30,"#4caf50");
+      ELL(-8,-54,34,20,"#5cb85e",null);
+      ELL(-14,-26,26,15,"#e8f5d8",null); /* belly */
+      DOTS(-6,-66,44,26,"rgba(30,90,40,.35)",12); /* spots */
+      /* front leg */
+      LINE(-24,-28,-30,-4,11,"#4caf50");
+      LINE(-38,-2,-20,-2,6,"#3f9e46");
+      /* eye stalks */
+      DISC(-34,-76,12,"#5cb85e");DISC(-6,-80,12,"#5cb85e");
+      EYE(-36,-77,6,"#2b2118");EYE(-8,-81,6,"#2b2118");
+      /* wide mouth + cheek */
+      ctx.strokeStyle="#2e6b33";ctx.lineWidth=3.4;ctx.lineCap="round";
+      ctx.beginPath();ctx.arc(-24,-48,20,.25,2.2);ctx.stroke();
+      ELL(-40,-40,7,4.6,"rgba(244,150,160,.45)",null);
+      DISC(-46,-56,2.6,"#2e6b33",null);
+      ctx.restore();break;}
+    case "scorpion":{
+      ctx.save();ctx.translate(x,y);ctx.scale(s*1.14,s*.92);
+      ctx.strokeStyle="#7c3a14";ctx.lineCap="round";ctx.lineWidth=8;
+      for(var l2=0;l2<3;l2++){
+        var lx2=-18+l2*22,stp=Math.sin(ph*2.2+l2*2)*5;
+        ctx.beginPath();ctx.moveTo(lx2,-34);ctx.lineTo(lx2-16,-18+stp);ctx.lineTo(lx2-24,-2);ctx.stroke();
+        ctx.beginPath();ctx.moveTo(lx2+8,-34);ctx.lineTo(lx2+22,-18-stp);ctx.lineTo(lx2+30,-2);ctx.stroke();
+      }
+      /* segmented tail arching over */
+      var tw=Math.sin(ph*1.4)*6;
+      ctx.strokeStyle="#a34e20";ctx.lineWidth=15;
+      ctx.beginPath();ctx.moveTo(40,-52);
+      ctx.quadraticCurveTo(88,-84,72,-132+tw);ctx.stroke();
+      ctx.strokeStyle="#7c3a14";ctx.lineWidth=3;
+      [[58,-70],[74,-92],[78,-114]].forEach(function(sg){
+        ctx.beginPath();ctx.moveTo(sg[0]-8,sg[1]+(sg[1]<-100?tw:0));
+        ctx.lineTo(sg[0]+8,sg[1]-6+(sg[1]<-100?tw:0));ctx.stroke();});
+      ELL(70,-140+tw,13,16,"#8a4218"); /* venom bulb */
+      POLY([64,-152+tw,76,-152+tw,66,-176+tw],"#3a2410"); /* stinger */
+      DISC(66,-144+tw,3.4,"#d97636",null);
+      /* armored body segments */
+      ELL(4,-52,50,27,"#b85c28");
+      ELL(-8,-62,36,18,"#d97636",null);
+      [-24,-4,16,34].forEach(function(sx){
+        ctx.strokeStyle="rgba(90,40,10,.55)";ctx.lineWidth=3.4;
+        ctx.beginPath();ctx.arc(sx,-52,24,-1.1,1.1);ctx.stroke();});
+      DOTS(-30,-72,64,30,"rgba(255,220,170,.35)",11);
+      /* big claw */
+      ELL(-52,-56,20,17,"#a34e20");
+      POLY([-66,-70,-96,-84,-88,-58],"#b85c28");
+      POLY([-66,-44,-94,-34,-84,-52],"#a34e20");
+      POLY([-88,-76,-96,-84,-84,-64],"#f2e6cc",null);
+      EYE(-44,-66,4.4,"#2b2118");
+      LINE(-52,-74,-40,-70,3.4,"rgba(20,16,30,.8)");
+      ctx.restore();break;}
+    case "yeti":{
+      ctx.save();ctx.translate(x,y);ctx.scale(s*1.14,s*.92);
+      var lp2=Math.sin(ph)*9;
+      /* shaggy legs + feet */
+      POLY([-24+lp2*.5,-44,-4+lp2*.5,-44,-6+lp2,-6,-22+lp2,-6],"#dfe9f2");
+      POLY([6-lp2*.5,-44,26-lp2*.5,-44,24-lp2,-6,8-lp2,-6],"#cfdde9");
+      ELL(-16+lp2,-4,15,7,"#b8c8d8");ELL(17-lp2,-4,15,7,"#a8bccc");
+      /* massive furry torso */
+      POLY([-38,-116,38,-116,34,-40,20,-30,8,-42,-4,-30,-16,-42,-28,-32,-36,-44],"#eef4fa");
+      POLY([8,-116,38,-116,34,-40,20,-30,8,-42],"#dfe9f2",null);
+      for(var fu=0;fu<6;fu++)
+        POLY([-34+fu*13,-58,-28+fu*13,-40,-20+fu*13,-58],"rgba(160,185,205,.5)",null);
+      ELL(0,-72,19,24,"#f7fbff",null); /* chest */
+      /* long arms with claws */
+      var asw=Math.sin(ph)*7;
+      LINE(-32,-104,-48,-52+asw,19,"#e2ecf6");
+      LINE(32,-104,48,-52-asw,19,"#d5e2ee");
+      DISC(-49,-48+asw,11,"#b8c8d8");DISC(49,-48-asw,11,"#a8bccc");
+      [-1,1].forEach(function(sd){
+        for(var cl=0;cl<3;cl++)
+          POLY([sd*49-8+cl*7,-40+(sd<0?asw:-asw),sd*49-3+cl*7,-40+(sd<0?asw:-asw),
+                sd*49-6+cl*7,-28+(sd<0?asw:-asw)],"#f8fafc");
+      });
+      /* head */
+      POLY([-16,-128,-26,-146,-8,-138],"#d9c8a8"); /* horns */
+      POLY([16,-128,26,-146,8,-138],"#d9c8a8");
+      ELL(0,-122,24,22,"#eef4fa");
+      ELL(0,-118,16,15,"#9db4c8"); /* face plate */
+      LINE(-13,-128,-4,-124,4,"#5a6a7a");LINE(13,-128,4,-124,4,"#5a6a7a");
+      EYE(-7,-119,4.2,"#c81e1e");EYE(7,-119,4.2,"#c81e1e");
+      ELL(0,-108,9,6,"#7d95ab",null);
+      POLY([-8,-104,8,-104,5,-96,-5,-96],"#3a4a5a");
+      POLY([-6,-104,-1,-104,-4,-94],"#ffffff");POLY([2,-104,7,-104,4,-94],"#ffffff");
+      for(var fu2=0;fu2<5;fu2++)
+        POLY([-20+fu2*10,-140,-15+fu2*10,-126,-9+fu2*10,-140],"#ffffff",null);
+      ctx.restore();break;}
+    case "ghost":{
+      ctx.save();ctx.translate(x,y);ctx.scale(s*1.14,s*.92);
+      var floatY=Math.sin(ph*.9)*8;
+      ctx.translate(0,floatY);ctx.globalAlpha=.92;
+      /* glow */
+      ELL(0,-66,44,58,"rgba(180,220,255,.18)",null);
+      /* sheet body with wavy tail */
+      POLY([-30,-96,-26,-122,0,-132,26,-122,30,-96,30,-30,20,-16,11,-30,2,-15,-8,-30,-18,-16,-30,-30],
+        "#e8f0fa");
+      POLY([8,-130,26,-122,30,-96,30,-30,20,-16,11,-30,8,-60],"#cfdff2",null);
+      ELL(-12,-112,13,16,"#ffffff",null);
+      /* arms reaching */
+      LINE(-26,-84,-48,-66+Math.sin(ph*1.6)*5,13,"#dbe6f4");
+      LINE(26,-84,44,-70-Math.sin(ph*1.6)*5,13,"#cfdff2");
+      /* wailing face */
+      ELL(-11,-98,6.4,10,"#2a3350");ELL(11,-98,6.4,10,"#2a3350");
+      DISC(-11,-102,2.2,"#8ce0ff",null);DISC(11,-102,2.2,"#8ce0ff",null);
+      ELL(0,-76,8,12,"#2a3350");
+      ELL(0,-70,4.6,6,"#7c3a5e",null);
+      ELL(-20,-82,5.4,3.6,"rgba(150,190,240,.6)",null);
+      ELL(20,-82,5.4,3.6,"rgba(150,190,240,.6)",null);
+      ctx.restore();break;}
+    case "magma":case "golem":{
+      var magma=e.kind==="magma";
+      var rock=magma?"#4a3438":"#6e639e",rock2=magma?"#5e4046":"#8578b8",
+          glow=magma?"#ff6a1f":"#67e8f9",glow2=magma?"#ffd94d":"#c4a6ff";
+      ctx.save();ctx.translate(x,y);ctx.scale(s*1.14,s*.92);
+      var lp3=Math.sin(ph)*8;
+      /* pillar legs */
+      POLY([-28+lp3*.4,-48,-6+lp3*.4,-48,-8+lp3,-4,-26+lp3,-4],rock);
+      POLY([8-lp3*.4,-48,30-lp3*.4,-48,28-lp3,-4,10-lp3,-4],rock);
+      R(-30+lp3,-10,26,10,rock2);R(6-lp3,-10,26,10,rock2);
+      /* boulder torso, faceted */
+      POLY([-40,-122,40,-122,34,-44,-34,-44],rock);
+      POLY([-40,-122,-8,-122,-12,-44,-34,-44],rock2,null);
+      POLY([14,-122,40,-122,34,-44,12,-44],"rgba(0,0,0,.22)",null);
+      LINE(-30,-100,-6,-84,3,"rgba(0,0,0,.3)");
+      LINE(24,-108,8,-78,3,"rgba(0,0,0,.3)");
+      /* glowing cracks / crystal veins */
+      ctx.strokeStyle=glow;ctx.lineWidth=4;ctx.lineCap="round";
+      ctx.beginPath();ctx.moveTo(-22,-112);ctx.lineTo(-12,-88);ctx.lineTo(-20,-62);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(18,-116);ctx.lineTo(10,-92);ctx.lineTo(20,-68);ctx.stroke();
+      ctx.strokeStyle=glow2;ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(-22,-112);ctx.lineTo(-12,-88);ctx.stroke();
+      DISC(0,-82,7,glow);DISC(0,-82,3.4,glow2,null); /* core */
+      /* massive arms + fists */
+      var asw2=Math.sin(ph)*6;
+      LINE(-36,-110,-56,-58+asw2,24,rock);
+      LINE(36,-110,56,-58-asw2,24,rock);
+      ELL(-58,-48+asw2,17,15,rock2);ELL(58,-48-asw2,17,15,rock2);
+      LINE(-68,-54+asw2,-48,-54+asw2,3,"rgba(0,0,0,.35)");
+      LINE(48,-54-asw2,68,-54-asw2,3,"rgba(0,0,0,.35)");
+      DISC(-58,-48+asw2,4,glow,null);DISC(58,-48-asw2,4,glow,null);
+      /* head sunk into shoulders */
+      POLY([-21,-148,21,-148,17,-118,-17,-118],rock);
+      POLY([-21,-148,-6,-148,-8,-118,-17,-118],rock2,null);
+      LINE(-15,-138,-5,-134,4.4,"rgba(0,0,0,.6)");
+      LINE(15,-138,5,-134,4.4,"rgba(0,0,0,.6)");
+      DISC(-8,-130,4.6,glow,null);DISC(8,-130,4.6,glow,null);
+      R(-10,-120,20,4.4,"rgba(0,0,0,.55)");
+      if(magma){
+        /* molten crown + drips */
+        POLY([-18,-148,-10,-166,-2,-152,6,-170,14,-152,20,-162,20,-148],"#ff6a1f");
+        POLY([-8,-150,-3,-160,3,-150],"#ffd94d",null);
+        LINE(-30,-104,-30,-78,5,"#ff6a1f");DISC(-30,-74,4,"#ffb37a",null);
+        LINE(28,-96,28,-74,4.4,"#ff8a3d");
+        if(Math.random()<.6)burst(x+rnd(-44,44)*s,y-rnd(60,160)*s,"#ff8a3d",1,34);
+      }else{
+        /* crystal crown + shoulder shards */
+        POLY([-10,-146,0,-184,12,-146],"#a78bfa");
+        POLY([-4,-146,2,-172,8,-146],"#c4a6ff",null);
+        POLY([-34,-118,-52,-146,-22,-126],"#67e8f9");
+        POLY([34,-118,52,-146,22,-126],"#a78bfa");
+        POLY([-40,-96,-58,-112,-34,-108],"#67e8f9");
+        DISC(0,-158,3.4,"#ffffff",null);
+      }
+      ctx.restore();break;}
+    case "dragon":{
+      ctx.save();ctx.translate(x,y);ctx.scale(s*1.14,s*.92);
+      var flap2=Math.sin(ph*1.6)*15;
+      /* tail with spade */
+      ctx.strokeStyle="#a83a2e";ctx.lineWidth=19;ctx.lineCap="round";
+      ctx.beginPath();ctx.moveTo(40,-66);
+      ctx.quadraticCurveTo(102,-52,122,-102+Math.sin(ph)*9);ctx.stroke();
+      ctx.strokeStyle="#c94f38";ctx.lineWidth=9;
+      ctx.beginPath();ctx.moveTo(44,-72);
+      ctx.quadraticCurveTo(98,-60,118,-104+Math.sin(ph)*9);ctx.stroke();
+      POLY([122,-128+Math.sin(ph)*9,140,-102+Math.sin(ph)*9,122,-88+Math.sin(ph)*9,108,-104+Math.sin(ph)*9],"#7c2a20");
+      /* far wing */
+      POLY([16,-104,84,-168-flap2,74,-98,96,-84,40,-66],"#5e1f14");
+      /* hind leg */
+      ELL(30,-34,22,26,"#a83a2e");
+      POLY([18,-14,46,-14,50,0,14,0],"#7c2a20");
+      [-2,10,22].forEach(function(cl){
+        POLY([16+cl,-4,24+cl,-4,14+cl,3],"#f2e6cc");});
+      /* body */
+      ELL(-2,-76,56,42,"#c94f38");
+      ELL(-14,-92,40,28,"#dc6248",null);
+      /* belly plates */
+      for(var bp=0;bp<4;bp++)
+        ELL(-34+bp*20,-48+((bp%2)*3),13,15,"#f2d8a8");
+      LINE(-44,-58,34,-58,3,"rgba(140,90,40,.5)");
+      /* scale arcs */
+      ctx.strokeStyle="rgba(110,35,25,.5)";ctx.lineWidth=2.6;
+      for(var sc=0;sc<4;sc++)for(var sc2=0;sc2<3;sc2++){
+        ctx.beginPath();ctx.arc(-34+sc*22,-96+sc2*16,10,.2,2.6);ctx.stroke();}
+      /* back spikes */
+      for(var dsp=0;dsp<5;dsp++)
+        POLY([-38+dsp*20,-112,-28+dsp*20,-132,-16+dsp*20,-110],"#f2e6cc");
+      /* near wing, membrane + finger bones */
+      POLY([-2,-106,72,-186-flap2,64,-104,92,-88,30,-66,2,-76],"#7c2a20");
+      POLY([0,-104,58,-164-flap2,52,-102,74,-90,28,-72],"#a83a2e",null);
+      LINE(0,-104,70,-184-flap2,5,"#5e1f14");
+      LINE(0,-104,62,-104,3.4,"#5e1f14");
+      LINE(0,-104,88,-90,3.4,"#5e1f14");
+      DISC(0,-104,7,"#c94f38");
+      /* front leg */
+      LINE(-34,-56,-40,-12,19,"#b8432f");
+      POLY([-54,-12,-26,-12,-22,0,-58,0],"#7c2a20");
+      [-14,-2,10].forEach(function(cl){
+        POLY([-52+cl,-4,-44+cl,-4,-56+cl,3],"#f2e6cc");});
+      /* neck */
+      POLY([-52,-118,-22,-128,-18,-76,-46,-64],"#c94f38");
+      POLY([-52,-118,-38,-122,-36,-70,-46,-64],"#dc6248",null);
+      for(var np=0;np<3;np++)
+        ELL(-44+np*3,-104+np*15,9,8,"#f2d8a8",null);
+      /* head */
+      POLY([-96,-152,-48,-160,-34,-138,-44,-116,-84,-112,-104,-128],"#dc6248");
+      POLY([-104,-130,-128,-122,-126,-108,-92,-106,-84,-114],"#c94f38"); /* snout */
+      DISC(-118,-118,3.6,"#5e1f14",null);
+      if(wind){ /* fire breath building */
+        var fl5=rnd(0,16);
+        POLY([-126,-122,-158-fl5,-114,-126,-104],"#ff8a3d",null);
+        POLY([-126,-118,-146-fl5,-113,-126,-108],"#ffd94d",null);
+        DISC(-132,-128,3,"#ffb37a",null);
+      }else if(Math.random()<.4){
+        ELL(-132,-126,6,4,"rgba(200,200,210,.55)",null); /* smoke puff */
+      }
+      /* jaw + teeth */
+      POLY([-98,-108,-58,-106,-64,-94,-92,-96],"#a83a2e");
+      [-108,-94,-80,-66].forEach(function(tx){
+        POLY([tx,-110,tx+8,-110,tx+3,-98],"#ffffff");});
+      POLY([-88,-96,-81,-96,-85,-106],"#ffffff");
+      /* horns + ear fins */
+      POLY([-52,-156,-34,-184,-38,-152],"#f2e6cc");
+      POLY([-70,-158,-62,-188,-48,-156],"#e8d8b8");
+      POLY([-44,-140,-22,-148,-34,-128],"#e07840");
+      /* eye + brow ridge */
+      LINE(-92,-142,-72,-138,6,"#7c2a20");
+      EYE(-82,-133,5.4,"#f5c542");
+      ctx.restore();break;}
+    default:
+      humanoid(x,y,s,{phase:ph,skin:"#c9a0a0",body:"#667",pants:"#445",boot:"#223",weapon:"sword",windup:wind});
+  }
+  /* sprite top height per kind, for crown / warning / hp bar placement */
+  var topH={chicken:98,rooster:100,crow:92,bat:104,sheep:118,cow:116,bull:116,boar:112,
+    wolf:114,hellhound:118,mushroom:110,slime:84,frog:98,spider:104,scorpion:128,
+    ghost:140,yeti:152,golem:192,scarecrow:164,pumpkin:158,skeleton:152,mummy:152,
+    ogre:158,darkknight:164,treant:196,dragon:200}[e.kind]||158;
+  var wideW={dragon:310,sheep:175,cow:175,bull:180,boar:175,wolf:180,hellhound:180,
+    spider:185,scorpion:210,treant:170}[e.kind]||118;
+  /* boss crown for non-demon bosses */
+  if(e.boss&&e.kind!=="demonking"&&e.kind!=="dragon"){
+    var cy=y-(topH+6)*s;
+    POLY([x-20*s,cy,x+20*s,cy,x+17*s,cy+13*s,x-17*s,cy+13*s],"#f5c542");
+    POLY([x-20*s,cy,x-16*s,cy-15*s,x-9*s,cy],"#ffd94d");
+    POLY([x-6*s,cy,x,cy-18*s,x+6*s,cy],"#ffd94d");
+    POLY([x+9*s,cy,x+16*s,cy-15*s,x+20*s,cy],"#ffd94d");
+    DISC(x,cy+6.5*s,3.6*s,"#ff3b30",null);
+    DISC(x-12*s,cy+6.5*s,2.6*s,"#67e8f9",null);
+    DISC(x+12*s,cy+6.5*s,2.6*s,"#a78bfa",null);
+  }
+  /* status tints */
+  if(e.flash>0)R(x-wideW*s/2,y-(topH+16)*s,wideW*s,(topH+16)*s,"rgba(255,255,255,.36)");
+  if(e.freeze>0){
+    /* solid ice block with cracks — frozen at a glance */
+    var iw2=wideW*s*.72,ih2=(topH+16)*s;
+    POLY([x-iw2/2,y,x-iw2/2+8*s,y-ih2,x+iw2/2-10*s,y-ih2-8*s,x+iw2/2,y],
+      "rgba(140,220,255,.42)","rgba(224,242,254,.9)",3);
+    POLY([x-iw2/2+8*s,y-ih2,x-iw2*.08,y-ih2-4*s,x-iw2*.2,y],
+      "rgba(255,255,255,.30)",null);
+    LINE(x-iw2*.28,y-ih2*.92,x-iw2*.05,y-ih2*.55,2.4,"rgba(255,255,255,.85)");
+    LINE(x-iw2*.05,y-ih2*.55,x+iw2*.22,y-ih2*.68,2,"rgba(255,255,255,.7)");
+    LINE(x+iw2*.3,y-ih2*.9,x+iw2*.12,y-ih2*.4,2.2,"rgba(255,255,255,.8)");
+    ctx.fillStyle="#e0f2fe";ctx.font="900 "+Math.round(26*s)+"px system-ui";ctx.textAlign="center";
+    ctx.fillText("❄",x,y-ih2-10*s+Math.sin(S.time*5)*2);
+  }
+  else if(e.slow>0){
+    R(x-wideW*s/2,y-(topH+14)*s,wideW*s,(topH+14)*s,"rgba(140,220,255,.18)");
+    /* frost crystals at the feet + snowflake marker */
+    [-34,-12,12,34].forEach(function(off,i){
+      var fh=(16+((i*7)%13))*s;
+      POLY([x+off*s-6*s,y,x+off*s,y-fh,x+off*s+6*s,y],"rgba(165,243,252,.85)",null);
+    });
+    ctx.fillStyle="#a5f3fc";ctx.font="900 "+Math.round(19*s)+"px system-ui";ctx.textAlign="center";
+    ctx.fillText("❄",x,y-(topH+22)*s+Math.sin(S.time*5)*2);
+  }
+  if(e.burnT>0){
+    /* licking flame tongues over the whole body */
+    for(var bf=0;bf<4;bf++){
+      var bx2=x+(-30+bf*20)*s,fl2=(34+Math.sin(S.time*16+bf*2.1+e.phase)*12)*s,by2=y-(18+bf%2*26)*s;
+      POLY([bx2-11*s,by2,bx2,by2-fl2,bx2+11*s,by2],"rgba(255,106,31,.88)",null);
+      POLY([bx2-6*s,by2,bx2,by2-fl2*.62,bx2+6*s,by2],"rgba(255,217,77,.92)",null);
+    }
+    ctx.fillStyle="#ffb37a";ctx.font="900 "+Math.round(19*s)+"px system-ui";ctx.textAlign="center";
+    ctx.fillText("🔥",x,y-(topH+22)*s+Math.sin(S.time*7)*2);
+  }
+  if(e.poisonT>0&&Math.random()<.4)burst(x+rnd(-26,26)*s,y-rnd(20,100)*s,"#a3e635",1,26);
+  /* ranged monster charging a shot / magic bolt */
+  if(!e.boss&&e.role==="ranged"&&wind){
+    var magic=S.zoneIdx>=3,orbR=(magic?13:9)+Math.sin(S.time*20)*2.4;
+    DISC(x-30*s,e.y-92*s,orbR,magic?"#ff8ac2":"#ffd94d");
+    DISC(x-33*s,e.y-96*s,orbR*.4,"#ffffff",null);
+    ctx.fillStyle=magic?"#ff8ac2":"#ffd94d";
+    ctx.font="900 "+Math.round(15*s)+"px system-ui";ctx.textAlign="center";
+    ctx.fillText(magic?"✦ MAGIC":"◆",x,e.y-(topH+34)*s);
+  }
+  /* melee AoE slam telegraph ring on the ground */
+  if(!e.boss&&e.role==="melee"&&S.zoneIdx>=2&&e.aoeT!==undefined&&e.aoeT<0.8&&e.x<KNIGHT_X+220){
+    ctx.strokeStyle="rgba(255,70,50,"+(0.45+0.4*Math.sin(S.time*16))+")";
+    ctx.lineWidth=4;
+    ctx.beginPath();ctx.ellipse(x-24,GROUND+8,86,17,0,0,7);ctx.stroke();
+    ctx.fillStyle="rgba(255,70,50,.13)";
+    ctx.beginPath();ctx.ellipse(x-24,GROUND+8,86,17,0,0,7);ctx.fill();
+  }
+  /* windup warning */
+  if(wind&&e.role==="melee"){
+    ctx.fillStyle="#ff3b30";ctx.font="900 "+Math.round(32*s)+"px system-ui";ctx.textAlign="center";
+    ctx.strokeStyle="#fff";ctx.lineWidth=5;
+    var wy=y-(topH+30)*s+Math.sin(S.time*18)*3;
+    ctx.strokeText("!",x,wy);ctx.fillText("!",x,wy);
+  }
+  /* hp bar */
+  if(!e.boss&&e.hp<e.maxHp){
+    var bw=56*s,bx=x-bw/2,by=y-(topH+8)*s;
+    R(bx-2,by-2,bw+4,11,"rgba(10,16,34,.75)");
+    R(bx,by,bw*clamp(e.hp/e.maxHp,0,1),7,"#ff5d5d");
+    R(bx,by,bw*clamp(e.hp/e.maxHp,0,1),2.6,"#ffb3a7");
+  }
+}
+function drawProjectiles(){
+  S.projs.forEach(function(pr){
+    if(pr.t<0)return;
+    var f=clamp(pr.t/pr.dur,0,1);
+    /* start point stored on first draw */
+    if(pr.sx===undefined){pr.sx=pr.x;pr.sy=pr.y;}
+    var x=pr.sx+(pr.tx-pr.sx)*f;
+    var y=pr.sy+(pr.ty-pr.sy)*f-Math.sin(f*Math.PI)*(pr.kind==="arrow"?34:16);
+    if(pr.kind==="arrow"){
+      var ang=Math.atan2(pr.ty-pr.sy,pr.tx-pr.sx);
+      ctx.save();ctx.translate(x,y);ctx.rotate(ang);
+      R(-16,-2,30,4,"#8a5c2c");R(12,-3,9,6,"#dfe8f2");
+      R(-20,-7,10,5,"#ffffff");R(-20,2,10,5,"#ffffff");
+      ctx.restore();
+    }else if(pr.kind==="fireball"||pr.kind==="pyro"){
+      var big=pr.kind==="pyro",fr=big?27:20;
+      emberBurst(x-fr*.7,y,2,50);
+      /* halo + teardrop flame body + white-hot core */
+      DISC(x,y,fr*1.55,"rgba(255,120,40,.28)",null);
+      var wag=Math.sin(S.time*26+x*.2)*4;
+      POLY([x-fr*1.7,y+wag*.4,x-fr*.4,y-fr,x+fr*.8,y-fr*.55,x+fr,y,x+fr*.8,y+fr*.55,x-fr*.4,y+fr],
+        big?"#e0531f":"#ff6a1f",null);
+      POLY([x-fr*1.05,y+wag*.3,x-fr*.2,y-fr*.66,x+fr*.62,y-fr*.34,x+fr*.78,y,x+fr*.62,y+fr*.34,x-fr*.2,y+fr*.66],
+        "#ffb37a",null);
+      DISC(x+fr*.28,y,fr*.42,"#fff3b0",null);
+      DISC(x+fr*.34,y-fr*.12,fr*.2,"#ffffff",null);
+      POLY([x-fr*.3,y-fr*.9,x-fr*.05,y-fr*1.45-wag,x+fr*.3,y-fr*.8],"rgba(255,160,60,.9)",null);
+    }else if(pr.kind==="frostbolt"){
+      snowBurst(x-12,y,2,36);
+      DISC(x,y,26,"rgba(103,232,249,.30)",null);
+      /* spinning ice crystal shard */
+      ctx.save();ctx.translate(x,y);ctx.rotate(S.time*9);
+      POLY([0,-21,8,-6,20,0,8,6,0,21,-8,6,-20,0,-8,-6],"#38bdf8");
+      POLY([0,-21,8,-6,0,0,-8,-6],"#a5f3fc",null);
+      POLY([0,21,8,6,0,0,-8,6],"#0284c7",null);
+      ctx.restore();
+      DISC(x,y,6.5,"#ffffff",null);
+    }else if(pr.kind==="lance"){
+      snowBurst(x-16,y,2,44);
+      var ang2=Math.atan2(pr.ty-pr.sy,pr.tx-pr.sx);
+      DISC(x,y,30,"rgba(103,232,249,.30)",null);
+      ctx.save();ctx.translate(x,y);ctx.rotate(ang2);
+      POLY([-34,-9,16,-5,42,0,16,5,-34,9,-24,0],"#67e8f9");
+      POLY([-34,-9,16,-5,42,0,-24,0],"#e0f2fe",null);
+      POLY([-30,-14,-16,-4,-30,2],"#a5f3fc",null);
+      POLY([-30,14,-16,4,-30,-2],"#38bdf8",null);
+      R(-22,-2,44,3.4,"#ffffff");
+      ctx.restore();
+    }else if(pr.kind==="smite"){
+      ctx.strokeStyle="rgba(255,243,176,.9)";ctx.lineWidth=7;ctx.beginPath();
+      ctx.moveTo(pr.tx+16,pr.ty-190);ctx.lineTo(pr.tx,pr.ty);ctx.stroke();
+      R(x-9,y-9,18,18,"#fff3b0");
+    }
+  });
+}
+function drawFx(){
+  S.fx.forEach(function(f){
+    var p=clamp(f.t/f.life,0,1),a=1-p;
+    if(f.kind==="boom"||f.kind==="iceboom"){
+      var ice=f.kind==="iceboom",r=f.r*(0.45+0.75*p);
+      DISC(f.x,f.y,r*1.25,ice?"rgba(103,232,249,":"rgba(255,120,40,"+(0.30*a)+")",null);
+      /* spiky burst star */
+      ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.seed+p*.7);
+      for(var i=0;i<8;i++){
+        ctx.rotate(Math.PI/4);
+        var len=r*(i%2?0.72:1.05);
+        POLY([0,-r*.20,len,0,0,r*.20],
+          ice?(i%2?"rgba(165,243,252,":"rgba(56,189,248,")+(0.9*a)+")"
+             :(i%2?"rgba(255,179,122,":"rgba(255,106,31,")+(0.92*a)+")",null);
+      }
+      ctx.restore();
+      DISC(f.x,f.y,r*.46,ice?"rgba(224,242,254,":"rgba(255,243,176,"+(0.95*a)+")",null);
+      DISC(f.x,f.y,r*.24,"rgba(255,255,255,"+a+")",null);
+      if(ice){ /* ice shards flying out */
+        for(var j=0;j<6;j++){
+          var ang=f.seed+j*1.05,dx=Math.cos(ang)*r*.95,dy=Math.sin(ang)*r*.8-p*14;
+          POLY([f.x+dx,f.y+dy-13,f.x+dx+6,f.y+dy+7,f.x+dx-6,f.y+dy+7],
+            "rgba(165,243,252,"+(0.9*a)+")",null);
+        }
+      }
+    }else if(f.kind==="ring"||f.kind==="ringice"){
+      var ice2=f.kind==="ringice",rr=f.r*(0.35+0.85*p);
+      ctx.fillStyle=ice2?"rgba(103,232,249,":"rgba(255,120,40,"+(0.20*a)+")";
+      ctx.beginPath();ctx.ellipse(f.x,f.y,rr,rr*.24,0,0,7);ctx.fill();
+      ctx.strokeStyle=ice2?"rgba(165,243,252,":"rgba(255,160,60,"+(0.95*a)+")";
+      ctx.lineWidth=5*(1-p)+1.5;
+      ctx.beginPath();ctx.ellipse(f.x,f.y,rr,rr*.24,0,0,7);ctx.stroke();
+      ctx.strokeStyle=ice2?"rgba(255,255,255,":"rgba(255,217,77,"+(0.8*a)+")";
+      ctx.lineWidth=2;
+      ctx.beginPath();ctx.ellipse(f.x,f.y,rr*.72,rr*.17,0,0,7);ctx.stroke();
+    }else if(f.kind==="meteor"){
+      /* fire rock streaking down-left onto the target, then blast */
+      var mx=f.x+150*(1-p),my=f.y-230*(1-p);
+      LINE(mx+64,my-96,mx,my,15,"rgba(255,120,40,"+(0.55*a+.2)+")");
+      LINE(mx+44,my-66,mx,my,8,"rgba(255,217,77,"+(0.8*a+.15)+")");
+      DISC(mx,my,17,"#e0531f",null);DISC(mx-4,my-4,10,"#ffb37a",null);DISC(mx-5,my-5,5,"#fff3b0",null);
+      if(p>.55){var bp=(p-.55)/.45;
+        DISC(f.x,f.y,54*bp+10,"rgba(255,140,50,"+(0.4*(1-bp))+")",null);
+        ctx.strokeStyle="rgba(255,179,122,"+(0.9*(1-bp))+")";ctx.lineWidth=4;
+        ctx.beginPath();ctx.ellipse(f.x,GROUND+6,30+64*bp,(30+64*bp)*.24,0,0,7);ctx.stroke();}
+    }else if(f.kind==="blizzard"){
+      /* storm cloud, slanted snow streaks, ice shards from ground */
+      ELL(f.x,f.y-168,58,17,"rgba(224,242,254,"+(0.75*a+.15)+")",null);
+      ELL(f.x-30,f.y-158,36,13,"rgba(165,243,252,"+(0.7*a+.15)+")",null);
+      ELL(f.x+32,f.y-158,36,13,"rgba(186,230,253,"+(0.7*a+.15)+")",null);
+      ctx.strokeStyle="rgba(255,255,255,"+(0.85*a+.1)+")";ctx.lineWidth=3;ctx.lineCap="round";
+      for(var k=0;k<9;k++){
+        var sx=f.x-52+k*13+Math.sin(f.seed+k)*5,sy=f.y-150+((f.t*260+k*37)%128);
+        ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx-9,sy+24);ctx.stroke();
+      }
+      [-40,-18,4,28,46].forEach(function(off,i){
+        var hh=(30+((i*17)%26))*Math.min(1,p*2.4);
+        POLY([f.x+off-8,GROUND+4,f.x+off,GROUND+4-hh,f.x+off+8,GROUND+4],
+          "rgba(165,243,252,"+(0.85*a+.1)+")",null);
+      });
+      ctx.strokeStyle="rgba(165,243,252,"+(0.9*a)+")";ctx.lineWidth=4;
+      ctx.beginPath();ctx.ellipse(f.x,GROUND+6,f.r*(0.5+0.6*p),f.r*(0.5+0.6*p)*.24,0,0,7);ctx.stroke();
+    }else if(f.kind==="block"){
+      /* shield impact: expanding guard arc + gold star flash */
+      var br=f.r*(0.5+0.9*p);
+      ctx.strokeStyle="rgba(140,224,255,"+(0.95*a)+")";ctx.lineWidth=6*(1-p)+2;ctx.lineCap="round";
+      ctx.beginPath();ctx.arc(f.x-26,f.y,br,-1.15,1.15);ctx.stroke();
+      ctx.strokeStyle="rgba(255,255,255,"+(0.8*a)+")";ctx.lineWidth=2.6;
+      ctx.beginPath();ctx.arc(f.x-26,f.y,br*1.14,-1,1);ctx.stroke();
+      ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.seed);
+      for(var bi=0;bi<6;bi++){ctx.rotate(Math.PI/3);
+        POLY([0,-5,34*(1-p*.5),0,0,5],"rgba(255,233,168,"+(0.95*a)+")",null);}
+      ctx.restore();
+      DISC(f.x,f.y,9*(1-p)+3,"rgba(255,255,255,"+a+")",null);
+    }else if(f.kind==="castfire"||f.kind==="castice"){
+      var ice3=f.kind==="castice",cr=f.r*(0.6+0.9*p);
+      DISC(f.x,f.y,cr,ice3?"rgba(103,232,249,":"rgba(255,140,50,"+(0.34*a)+")",null);
+      ctx.strokeStyle=ice3?"rgba(165,243,252,":"rgba(255,179,122,"+(0.95*a)+")";
+      ctx.lineWidth=3.4;
+      ctx.beginPath();ctx.arc(f.x,f.y,cr*.72,0,7);ctx.stroke();
+      for(var q=0;q<5;q++){
+        var qa=f.seed+q*1.256+S.time*7;
+        DISC(f.x+Math.cos(qa)*cr*.9,f.y+Math.sin(qa)*cr*.9,3.4,
+          ice3?"#e0f2fe":"#ffd94d",null);
+      }
+    }
+  });
+}
+function drawEnemyProjectiles(){
+  S.enemyProjs.forEach(function(pr){
+    if(pr.t<0)return;
+    var f=clamp(pr.t/pr.dur,0,1);
+    if(pr.sx===undefined){pr.sx=pr.x;pr.sy=pr.y;}
+    var x=pr.sx+(pr.tx-pr.sx)*f;
+    var y=pr.sy+(pr.ty-pr.sy)*f-Math.sin(f*Math.PI)*22;
+    if(pr.magic){
+      burst(x,y,pr.color,1,26);
+      DISC(x,y,13,pr.color);DISC(x-4,y-4,5,"#ffffff",null);
+      ctx.strokeStyle="rgba(255,138,194,.6)";ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(x,y,19+Math.sin(S.time*18)*3,0,7);ctx.stroke();
+    }else{
+      var ang=Math.atan2(pr.ty-pr.sy,pr.tx-pr.sx);
+      ctx.save();ctx.translate(x,y);ctx.rotate(ang);
+      R(-15,-2.4,26,4.8,pr.color);R(-19,-6,9,4,"#ffffff");R(-19,2,9,4,"#ffffff");
+      ctx.restore();
+    }
+  });
+}
+/* ---- Story scenes: palace summon / revive, Demon King palace ending ---- */
+function drawKing(x,y){
+  /* throne */
+  R(x-44,y-196,88,196,"#5e1220");R(x-44,y-196,88,14,"#c9a35c");
+  R(x-52,y-150,16,150,"#7a1a2c");R(x+36,y-150,16,150,"#7a1a2c");
+  DISC(x,y-176,13,"#f5c542");DISC(x,y-176,6,"#a32436",null);
+  R(x-40,y-64,80,16,"#c9a35c");
+  /* seated king: robe, beard, crown */
+  POLY([x-30,y-128,x+30,y-128,x+40,y,x-40,y],"#7d1626");
+  POLY([x-30,y-128,x-8,y-128,x-12,y,x-40,y],"#a32436",null);
+  R(x-40,y-14,80,9,"#f5c542");
+  POLY([x-12,y-128,x+12,y-128,x+8,y-78,x,y-70,x-8,y-78],"#e8e4da"); /* white beard */
+  LINE(x-30,y-116,x-46,y-76,15,"#7d1626");LINE(x+30,y-116,x+46,y-76,15,"#7d1626");
+  DISC(x-47,y-72,7,"#e8b88a");DISC(x+47,y-72,7,"#e8b88a");
+  face(x-5,y-146,"#e8b88a","#3a2a1a");
+  POLY([x-20,y-162,x+20,y-162,x+17,y-148,x-17,y-148],"#f5c542");
+  POLY([x-20,y-162,x-16,y-182,x-8,y-162],"#ffd94d");
+  POLY([x-6,y-162,x,y-188,x+6,y-162],"#ffd94d");
+  POLY([x+8,y-162,x+16,y-182,x+20,y-162],"#ffd94d");
+  DISC(x,y-155,4,"#ff3b30",null);
+}
+function drawHighPriest(x,y,casting){
+  var raise=casting?-34:0;
+  POLY([x-16,y-104,x+16,y-104,x+24,y,x-24,y],"#e8e0cc");
+  POLY([x+4,y-104,x+16,y-104,x+24,y,x+9,y],"#cfc0a0",null);
+  R(x-24,y-11,48,7,"#f5c542");
+  POLY([x-8,y-104,x+8,y-104,x+6,y-64,x-6,y-64],"#f9d976");
+  R(x-2,y-96,4,18,"#c12747");R(x-6,y-90,12,4,"#c12747");
+  LINE(x+12,y-96,x+30,y-84+raise,11,"#e8e0cc");
+  DISC(x+31,y-85+raise,5.6,"#e8b88a");
+  LINE(x-12,y-96,x-24,y-66,11,"#e8e0cc");
+  face(x-5,y-120,"#e8b88a","#3a2a1a");
+  POLY([x-16,y-128,x-12,y-148,x+6,y-154,x+17,y-142,x+16,y-124,x+8,y-134,x-6,y-132,x-13,y-136],"#d8d2c4");
+  POLY([x-11,y-112,x+13,y-112,x+8,y-76,x-6,y-76],"#e8e4da"); /* beard */
+  R(x-15,y-140,30,5,"#f5c542");DISC(x,y-137,4,"#7dd3fc");
+  /* staff */
+  LINE(x+33,y,x+33,y-132+raise,5,"#8a5c2c");
+  DISC(x+33,y-142+raise,11,casting?"#fff3b0":"#ffd1e8");
+  DISC(x+29,y-146+raise,4,"#ffffff",null);
+  R(x+31.4,y-164+raise,3.4,14,"#f5c542");R(x+26,y-158+raise,14,3.4,"#f5c542");
+  if(casting){
+    ctx.strokeStyle="rgba(255,243,176,.85)";ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(x+33,y-142+raise,19+Math.sin(S.time*14)*3,0,7);ctx.stroke();
+  }
+}
+function drawPrincess(x,y){
+  var wave=Math.sin(S.time*5)*4;
+  POLY([x-15,y-96,x+15,y-96,x+28,y,x-28,y],"#e0788a");
+  POLY([x+4,y-96,x+15,y-96,x+28,y,x+10,y],"#c95a72",null);
+  R(x-28,y-11,56,7,"#f5c542");
+  POLY([x-9,y-96,x+9,y-96,x+7,y-66,x-7,y-66],"#f2a7b8");
+  R(x-14,y-68,28,6,"#f5c542");
+  LINE(x+12,y-90,x+28,y-112+wave,10,"#e0788a");
+  DISC(x+29,y-113+wave,5.4,"#ffd9b3");
+  LINE(x-12,y-90,x-24,y-64,10,"#e0788a");
+  face(x-5,y-112,"#ffd9b3","#3a6ea8");
+  POLY([x-18,y-118,x-14,y-140,x+4,y-148,x+17,y-136,x+17,y-112,x+9,y-124,x-4,y-119,x-13,y-127],"#8a5a2e");
+  POLY([x-18,y-120,x-12,y-122,x-11,y-76,x-17,y-70],"#7a4c26",null);
+  POLY([x+12,y-122,x+17,y-118,x+16,y-80,x+11,y-86],"#8a5a2e",null);
+  POLY([x-13,y-136,x+13,y-136,x+11,y-127,x-11,y-127],"#f5c542");
+  POLY([x-13,y-136,x-10,y-148,x-5,y-136],"#ffd94d");
+  POLY([x-3,y-136,x+1,y-150,x+5,y-136],"#ffd94d");
+  POLY([x+6,y-136,x+11,y-148,x+13,y-136],"#ffd94d");
+  DISC(x,y-131,3.2,"#ff8ac2",null);
+}
+function drawStoryScene(){
+  var scene=S.storyScene,idx=S.dialogue?S.dialogue.idx:0,t=S.time;
+  var dark=scene==="ending";
+  /* hall */
+  var g=ctx.createLinearGradient(0,0,0,H);
+  if(dark){g.addColorStop(0,"#1a1226");g.addColorStop(1,"#38244a");}
+  else{g.addColorStop(0,"#3a2c44");g.addColorStop(1,"#6e5468");}
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  /* tall windows with light */
+  for(var wi=0;wi<3;wi++){
+    var wx=44+wi*150;
+    R(wx,84,74,300,dark?"#4a3a6e":"#c9d8e8");
+    R(wx,84,74,300,"rgba(255,240,200,.25)");
+    POLY([wx,84,wx+37,44,wx+74,84],dark?"#4a3a6e":"#c9d8e8");
+    R(wx+33,60,8,324,"rgba(40,28,40,.55)");
+    R(wx,220,74,8,"rgba(40,28,40,.55)");
+    R(wx-6,78,86,10,"#c9a35c");
+  }
+  /* banners */
+  [-1,1].forEach(function(sd){
+    var bx=sd<0?18:W-58;
+    R(bx,120,40,190,dark?"#4a1420":"#7d1626");
+    POLY([bx,310,bx+40,310,bx+20,338],dark?"#4a1420":"#7d1626");
+    R(bx,120,40,8,"#c9a35c");
+    DISC(bx+20,176,11,"#f5c542");DISC(bx+20,176,5,"#7d1626",null);
+  });
+  /* floor + red carpet, raised so the dialogue box never covers the actors */
+  var floorY=GROUND-116;
+  R(0,floorY+6,W,H-floorY,dark?"#241a30":"#4a3a44");
+  POLY([150,floorY+6,330,floorY+6,392,H,88,H],dark?"#5e1f30":"#8e1f2f");
+  POLY([168,floorY+6,312,floorY+6,356,H,124,H],dark?"#6e2438":"#a32436",null);
+  R(0,floorY+6,W,5,"rgba(255,240,210,.18)");
+  if(scene==="palace"||scene==="revive"){
+    var casting=(scene==="palace"&&idx===1)||(scene==="revive"&&idx>=1&&idx<=2);
+    var beamOn=(scene==="palace"&&idx>=1&&idx<=2)||(scene==="revive"&&idx>=2&&idx<=3);
+    var knightHere=scene==="revive"||idx>=2;
+    drawKing(392,floorY);
+    drawHighPriest(104,floorY,casting);
+    if(beamOn){
+      /* the vertical beam of summoning / resurrection light */
+      var bw2=34+Math.sin(t*9)*5;
+      ctx.fillStyle="rgba(255,243,176,.30)";
+      ctx.fillRect(KNIGHT_X-bw2,0,bw2*2,floorY);
+      ctx.fillStyle="rgba(255,255,255,.55)";
+      ctx.fillRect(KNIGHT_X-bw2*.45,0,bw2*.9,floorY);
+      ctx.fillStyle="#ffffff";
+      ctx.fillRect(KNIGHT_X-3,0,6,floorY);
+      for(var sp=0;sp<14;sp++){
+        var sy=(t*190+sp*97)%floorY;
+        DISC(KNIGHT_X+Math.sin(sp*7+t*3)*30,sy,3,"#fff3b0",null);
+      }
+      ELL(KNIGHT_X,floorY+4,58,12,"rgba(255,243,176,.5)",null);
+    }
+    if(knightHere){
+      var wasDead=S.knight.dead;
+      ctx.save();ctx.translate(0,floorY-(GROUND+4));
+      if(scene==="revive"&&idx<3){
+        /* lying dead, then the light lifts him */
+        S.knight.dead=true;drawKnight();S.knight.dead=wasDead;
+      }else{
+        S.knight.dead=false;drawKnight();S.knight.dead=wasDead;
+      }
+      ctx.restore();
+    }
+    if(scene==="palace"&&S.cleared&&idx>=2)drawPrincess(326,floorY); /* ending: Lina home beside the throne */
+  }else if(scene==="ending"){
+    /* Demon King palace: broken throne, princess freed, party together */
+    R(372,floorY-170,76,170,"#2a1c38");R(372,floorY-170,76,12,"#4a3560");
+    POLY([372,floorY-170,404,floorY-214,420,floorY-170],"#38244a");
+    DISC(410,floorY-140,10,"#ff3b30");
+    ctx.save();ctx.translate(0,floorY-(GROUND+4));
+    if(S.mage.joined)drawMage(84);
+    if(S.archer.joined)drawArcher(146);
+    if(S.priest.joined)drawPriest(200);
+    var wasDead2=S.knight.dead;S.knight.dead=false;drawKnight();S.knight.dead=wasDead2;
+    ctx.restore();
+    drawPrincess(356,floorY);
+  }
+}
+function render(){
+  /* Render the scene into a 240x400 buffer, then upscale nearest-neighbour:
+     chunky, detailed pixels in the Task Bar Hero style. */
+  ctx=pixCtx;
+  ctx.setTransform(.5,0,0,.5,0,0);
+  ctx.imageSmoothingEnabled=false;
+  ctx.save();
+  if(S.shake>0)ctx.translate(rnd(-S.shake,S.shake),rnd(-S.shake,S.shake)*.6);
+  if(S.storyScene){drawStoryScene();}
+  else{
+  drawBackground();
+  var boss=S.boss;
+  if(boss&&boss.captive&&!S[boss.captive].joined)drawCaptive(boss.captive);
+  if(S.mage.joined)drawMage(companionX("mage"));
+  if(S.archer.joined)drawArcher(companionX("archer"));
+  if(S.priest.joined)drawPriest(companionX("priest"));
+  drawKnight();
+  for(var i=S.enemies.length-1;i>=0;i--)drawEnemy(S.enemies[i]);
+  drawProjectiles();
+  drawEnemyProjectiles();
+  drawFx();
+  }
+  S.parts.forEach(function(p){
+    var a=1-p.t/p.life;
+    if(p.bolt){
+      ctx.strokeStyle="rgba(255,224,102,"+a+")";ctx.lineWidth=4;ctx.beginPath();
+      ctx.moveTo(p.bolt.x1,p.bolt.y1);
+      ctx.lineTo((p.bolt.x1+p.x)/2+rnd(-14,14),(p.bolt.y1+p.y)/2+rnd(-14,14));
+      ctx.lineTo(p.x,p.y);ctx.stroke();
+    }else if(p.shape==="snow"){
+      ctx.globalAlpha=a;ctx.strokeStyle=p.color;ctx.lineWidth=2;ctx.lineCap="round";
+      var ss=p.size;
+      ctx.beginPath();
+      ctx.moveTo(p.x-ss,p.y);ctx.lineTo(p.x+ss,p.y);
+      ctx.moveTo(p.x,p.y-ss);ctx.lineTo(p.x,p.y+ss);
+      ctx.moveTo(p.x-ss*.7,p.y-ss*.7);ctx.lineTo(p.x+ss*.7,p.y+ss*.7);
+      ctx.moveTo(p.x+ss*.7,p.y-ss*.7);ctx.lineTo(p.x-ss*.7,p.y+ss*.7);
+      ctx.stroke();ctx.globalAlpha=1;
+    }else if(p.shape==="ember"){
+      ctx.globalAlpha=a;
+      DISC(p.x,p.y,p.size*1.15,"rgba(255,120,40,.35)",null);
+      R(p.x-p.size/2,p.y-p.size/2,p.size,p.size,p.color);
+      ctx.globalAlpha=1;
+    }else{
+      ctx.globalAlpha=a;R(p.x-p.size/2,p.y-p.size/2,p.size,p.size,p.color);ctx.globalAlpha=1;
+    }
+  });
+  ctx.restore();
+  /* upscale + grade */
+  ctx=mainCtx;
+  ctx.setTransform(2,0,0,2,0,0);
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(pixCanvas,0,0,W,H);
+  /* heavy, muted colour grade */
+  ctx.globalCompositeOperation="multiply";
+  ctx.fillStyle="#c2ae98";ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation="source-over";
+  /* warm campfire-like light pooling around the party */
+  var lg=ctx.createRadialGradient(KNIGHT_X-40,GROUND-96,30,KNIGHT_X-40,GROUND-96,320);
+  lg.addColorStop(0,"rgba(255,176,92,.36)");lg.addColorStop(.55,"rgba(255,150,70,.10)");lg.addColorStop(1,"rgba(255,150,70,0)");
+  ctx.globalCompositeOperation="screen";ctx.fillStyle=lg;ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation="source-over";
+  /* vignette + dark crown / floor */
+  var vg=ctx.createRadialGradient(W/2,H*.46,H*.30,W/2,H*.5,H*.78);
+  vg.addColorStop(0,"rgba(4,2,6,0)");vg.addColorStop(.72,"rgba(4,2,6,.28)");vg.addColorStop(1,"rgba(4,2,6,.58)");
+  ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+  var tg=ctx.createLinearGradient(0,0,0,190);
+  tg.addColorStop(0,"rgba(4,2,6,.55)");tg.addColorStop(1,"rgba(4,2,6,0)");
+  ctx.fillStyle=tg;ctx.fillRect(0,0,W,190);
+  var bg2=ctx.createLinearGradient(0,H-170,0,H);
+  bg2.addColorStop(0,"rgba(4,2,6,0)");bg2.addColorStop(1,"rgba(4,2,6,.6)");
+  ctx.fillStyle=bg2;ctx.fillRect(0,H-170,W,170);
+  /* floating combat text stays crisp above the pixels */
+  ctx.textAlign="center";
+  S.floats.forEach(function(f){
+    var a=f.t<.85?1:1-(f.t-.85)/.3;
+    ctx.globalAlpha=clamp(a,0,1);
+    ctx.font="900 "+f.size+"px system-ui";
+    ctx.strokeStyle="rgba(10,6,8,.9)";ctx.lineWidth=4;
+    ctx.strokeText(f.txt,f.x,f.y);
+    ctx.fillStyle=f.color;ctx.fillText(f.txt,f.x,f.y);
+    ctx.globalAlpha=1;
+  });
+  if(S.paused){ctx.fillStyle="rgba(8,5,8,.5)";ctx.fillRect(0,0,W,H);}
+}
+var lastTs=0;
+function loop(ts){
+  requestAnimationFrame(loop);
+  var dt=Math.min(.05,(ts-lastTs)/1000||0);lastTs=ts;
+  if(S.mode==="menu"){S.time+=dt;S.scroll+=70*dt;S.walkPhase+=dt*9;S.moving=true;}
+  document.getElementById("stage").classList.toggle("menu",!!document.querySelector(".overlay.on"));
+  document.getElementById("stage").classList.toggle("story",!!S.storyScene);
+  update(dt);
+  render();
+}
+/* ================= Init ================= */
+ytCall("firstFrameReady");
+updateHUD();
+requestAnimationFrame(loop);
+setTimeout(function(){ytCall("gameReady");},60);
+/* exposed for testing / debugging */
+window.VillageKnight={get state(){return S;},start:startGame,gainXP:gainXP,
+  spawnBoss:spawnBoss,advanceDialogue:advanceDialogue,update:update};
+</script>
+</body>
+</html>
