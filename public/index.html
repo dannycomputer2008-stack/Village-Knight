@@ -190,11 +190,6 @@
     #chestAnim.opening .chestLid{animation:none;transform:rotate(-25deg) translateY(-4px)}
     #chestAnim.opening .chestLight{animation:none;opacity:.95}
     #chestAnim.opening .chestSpark{animation:none;opacity:.9}}
-  /* owned relics: one compact icon row under the party bars */
-  #relicRow{display:none;margin-top:4px;background:rgba(18,12,10,.5);border:1.5px solid rgba(201,163,92,.6);
-    border-radius:4px;padding:2px 7px;font-size:12px;line-height:1.5;letter-spacing:.18em;
-    text-shadow:1px 1px 0 rgba(0,0,0,.8);white-space:nowrap;overflow:hidden}
-  #relicRow.on{display:block}
   /* the title the King bestows, on the ending screen */
   #titleBanner{display:none;margin:4px 0 2px;padding:12px 18px;border:3px solid #e8b84b;border-radius:6px;
     background:linear-gradient(180deg,rgba(58,42,22,.92),rgba(28,18,10,.94));
@@ -255,7 +250,6 @@
         <div class="bar"><i id="mageFill" style="background:linear-gradient(180deg,#ffb37a,#e0531f)"></i></div>
       </div>
     </div>
-    <div id="relicRow" aria-label="Relics owned"></div>
   </div>
 
   <div id="bossBar">
@@ -589,7 +583,7 @@ knight:[
  {id:"k_def_melee",ic:"⚔",nm:"Melee Guard",ds:"-34% melee damage taken. Max -83%.",max:5,fn:function(){S.knight.defMelee=Math.min(.83,S.knight.defMelee+guardAmt("k_def_melee"));}},
  {id:"k_def_ranged",ic:"➶",nm:"Arrow Ward",ds:"-34% ranged damage taken. Max -83%.",max:5,fn:function(){S.knight.defRanged=Math.min(.83,S.knight.defRanged+guardAmt("k_def_ranged"));}},
  {id:"k_def_aoe",ic:"✸",nm:"Blast Ward",ds:"-34% AoE damage taken (unblockable). Max -83%.",max:5,fn:function(){S.knight.defAoe=Math.min(.83,S.knight.defAoe+guardAmt("k_def_aoe"));}},
- {id:"k_block",ic:"🛡",nm:"Shield Block",ds:"+5% block vs melee & ranged. Blocked hits deal HALF damage.",max:6,fn:function(){S.knight.block=Math.min(.42,S.knight.block+.05);}},
+ {id:"k_block",ic:"🛡",nm:"Shield Block",ds:"+5% block vs melee & ranged. Blocked hits deal HALF damage.",max:6,fn:function(){var cap=.42+(hasRelic("block")?.015:0);S.knight.block=Math.max(S.knight.block,Math.min(cap,S.knight.block+.05));}},
  {id:"k_armor",ic:"⬢",nm:"Plate Armor",ds:"+4 Armor. Armor reduces ALL damage — melee, ranged, AoE, magic, webs, DoTs.",max:99,fn:function(){S.knight.armor+=dimAmt(4,"k_armor");}},
  {id:"k_hp",ic:"♥",nm:"Vitality",ds:"+44 Max HP. Aria must heal it back.",max:99,fn:function(){S.knight.maxHp+=Math.round(dimAmt(44,"k_hp"));}},
  {id:"k_bodyguard",ic:"◉",nm:"Bodyguard",ds:"Companions behind you take 13% less damage.",max:5,fn:function(){S.knight.bodyguard=Math.min(.65,S.knight.bodyguard+.13);}}
@@ -602,7 +596,7 @@ priest:[
  {id:"p_shield",ic:"◉",nm:"Power Word: Shield",fam:"DISCIPLINE",ds:"+105 absorb shield on the lowest-HP% hero, refreshed. Only Aria shields.",max:99,fn:function(){S.priest.shieldAmt+=dimAmt(105,"p_shield");S.priest.shieldT=0;}},
  {id:"p_renew",ic:"❀",nm:"Renew",fam:"HOLY",ds:"+7 HP/sec on the Knight.",max:99,fn:function(){S.priest.renew+=dimAmt(7,"p_renew");}},
  {id:"p_fire",ic:"♨",nm:"Inner Fire",fam:"DISCIPLINE",ds:"+5 Armor for the Knight (reduces all damage).",max:99,fn:function(){S.knight.armor+=dimAmt(5,"p_fire");}},
- {id:"p_fort",ic:"♥",nm:"Power Word: Fortitude",fam:"DISCIPLINE",ds:"+52 Knight / +35 party Max HP, healed.",max:99,fn:function(){var a=Math.round(dimAmt(52,"p_fort"));S.knight.maxHp+=a;healKnight(a);["priest","archer","mage"].forEach(function(m){if(S[m].joined){S[m].maxHp+=Math.round(a*2/3);S[m].hp+=Math.round(a*2/3);}});}}
+ {id:"p_fort",ic:"♥",nm:"Power Word: Fortitude",fam:"DISCIPLINE",ds:"+52 Knight / +35 party Max HP, healed.",max:99,fn:function(){var a=Math.round(dimAmt(52,"p_fort"));S.knight.maxHp+=a;healKnight(a);["priest","archer","mage"].forEach(function(m){var c=S[m];if(!c.joined)return;var add=Math.round(a*2/3);c.maxHp+=add;if(c.hp>0)c.hp=Math.min(c.maxHp,c.hp+add);});}}
 ],
 /* Sylva is SINGLE-target only — every skill feeds boss damage.
    Vs monsters all of it deals only 25%; she cannot clear crowds,
@@ -767,6 +761,11 @@ function showMageSchoolChoice(onDone){
 }
 function showLevelUp(){
   if(S.pendingLevels<=0)return;
+  if(S.paused){ /* never return to battle still paused */
+    S.paused=false;$("banner").classList.remove("on");
+    $("btnPause").innerHTML=PAUSE_ICON;
+    $("btnPause").setAttribute("aria-label","Pause");
+  }
   S.mode="levelup";
   $("chestAnim").classList.remove("on");
   $("levelTitle").textContent="LEVEL "+S.level+"!";
@@ -832,7 +831,11 @@ function gainXP(amt){
   if(hasRelic("coin"))amt*=1.025; /* Greed Coin relic */
   S.xp+=amt;
   while(S.xp>=S.xpNeed){S.xp-=S.xpNeed;S.level++;S.pendingLevels++;S.xpNeed=Math.round(S.xpNeed*1.175+4);}
-  if(S.pendingLevels>0&&S.mode==="playing"){setTimeout(function(){if(S.mode==="playing"&&S.pendingLevels>0)showLevelUp();},350);}
+  /* the popup rides S.pending: pausing right after a level-up
+     holds it instead of popping over the pause */
+  if(S.pendingLevels>0&&S.mode==="playing"&&
+     !S.pending.some(function(pd){return pd.type==="levelup";}))
+    S.pending.push({t:.35,type:"levelup"});
 }
 
 /* ================= Boss treasure: relics =================
@@ -945,6 +948,7 @@ function skillLabel(e,text,color,emoji,overParty){
 }
 function setPartyDot(dur,dps){
   var db=S.debuffs;
+  if(db.partyDotT<=0)db.partyDotDps=0; /* fresh DoT, not the old peak */
   db.partyDotT=Math.max(db.partyDotT,dur);
   db.partyDotDps=Math.max(db.partyDotDps,Math.round(dps));
 }
@@ -1731,16 +1735,9 @@ function bossSkill(e,sk){
          and the ground keeps burning. */
       skillLabel(e,"GIANT METEOR","#ffb37a","☄",true);sfx.boom();
       addFx("bigmeteor",KNIGHT_X-50,GROUND-30,{life:.85,r:120});
-      setTimeout(function(){
-        if(S.mode!=="playing"||e.dead)return;
-        S.shake=Math.max(S.shake,12);
-        fireExplosion(KNIGHT_X-50,GROUND-70,true);
-        addFx("groundfire",KNIGHT_X-50,GROUND+8,{life:3,r:165});
-        bossAoEParty(e,1.15,"METEOR IMPACT","#ff8a3d");
-        applyPartyControl("stun",2,"STUNNED BY THE METEOR!");
-        S.debuffs.dotT=3;S.debuffs.dotDps=Math.round(e.dmg*.12);S.debuffs.dotLabel="burn";
-        setPartyDot(3,e.dmg*.06);
-      },700);
+      /* impact rides S.pending, so pausing (or a level-up popup)
+         holds the meteor instead of letting it land anyway */
+      S.pending.push({t:.7,type:"bossmeteor",boss:e});
       break;
     case "breath":
       /* Skill 2: continuous flame from the dragon's mouth for 2s —
@@ -1974,6 +1971,7 @@ function enterZone(first){
   S.enemyProjs=[];S.pending=[];S.groundZones=[];
   S.debuffs.stunT=S.debuffs.fearT=S.debuffs.webT=S.debuffs.freezeT=S.debuffs.wrapT=S.debuffs.knightFearT=0;
   S.debuffs.partySlowT=S.debuffs.silenceT=S.debuffs.dotT=S.debuffs.partyDotT=0;
+  S.debuffs.dotDps=S.debuffs.partyDotDps=0; /* no DoT peak carries into the next zone */
   S.priest.resurrectUsedZone=false; /* Resurrection: once per zone */
   /* between zones the fallen are carried back up at half HP —
      a wipe is the only thing that sends the party to the palace */
@@ -2035,10 +2033,15 @@ function bossDefeated(e){
     sfx.level();
     setTimeout(function(){
       playDialogue(RESCUE_DIALOGUE[captive],function(){
-        /* rescue first, then the chest, then the road onward */
-        if(captive==="mage"&&!S.mage.school)
-          showMageSchoolChoice(function(){showChest(function(){enterZone(false);});});
-        else showChest(function(){enterZone(false);});
+        /* rescue dialogue, then the treasure chest, then Bram's
+           school choice, and only then the road onward — entering
+           the zone resumes play, which pops any pending level-up
+           points last */
+        showChest(function(){
+          if(captive==="mage"&&!S.mage.school)
+            showMageSchoolChoice(function(){enterZone(false);});
+          else enterZone(false);
+        });
       });
     },650);
     S.mode="rescue";
@@ -2274,7 +2277,7 @@ function partyUpdate(dt){
       if(m.blizzardTick<=0){m.blizzardTick=.5;
         S.enemies.slice().forEach(function(en){
           damageEnemy(en,m.chain*.5,{aoe:true,school:"ice",color:"#a5f3fc",pcolor:"#a5f3fc"});
-          if(!en.dead&&!en.boss&&!en.mirrorHero){
+          if(!en.dead&&!en.boss&&!en.mirrorHero&&!en.bomberInvuln){
             en.slow=Math.max(en.slow||0,Math.min(.5,.14+.08*m.frost));en.slowT=1.6;
             /* Deep Freeze: freeze more often, for longer */
             var fzChance=.10+.05*deepFreezeRank();
@@ -2388,7 +2391,7 @@ function fireMageSkill(slot){
           if(en.boss||en.mirrorHero){
             if(!en.immuneT||en.immuneT<=0){en.immuneT=2.5;
               addFloat(en.x,en.y-250,"FREEZE IMMUNE","#a5f3fc",13);}
-          }else{
+          }else if(!en.bomberInvuln){
             en.freeze=Math.max(en.freeze,1.9+.3*deepFreezeRank());
             en.iceBlock=true;
             addFloat(en.x,en.y-168,"❄ FROZEN IN ICE!","#a5f3fc",16);
@@ -2413,7 +2416,7 @@ function fireMageSkill(slot){
 /* Ice control: slow + freeze chance on SMALL monsters only.
    Bosses cannot be controlled — no slow, no freeze, ever. */
 function applyChill(en,chanceScale){
-  if(en.mirrorHero)return; /* crystal copy: never chilled */
+  if(en.mirrorHero||en.bomberInvuln)return; /* crystal copy / invulnerable bomber: never chilled */
   if(en.boss){
     if(!en.immuneT||en.immuneT<=0){en.immuneT=2.5;
       addFloat(en.x,en.y-205,"CONTROL IMMUNE","#a5f3fc",13);}
@@ -2465,54 +2468,6 @@ function projUpdate(dt){
             en.burn=S.mage.burn;en.burnT=3.5;}
         }
       });
-    }else if(pr.kind==="fireball"){
-      sfx.boom();S.shake=Math.max(S.shake,5);
-      fireExplosion(pr.tx,pr.ty,false);
-      S.enemies.slice().forEach(function(en){
-        if(Math.abs(en.x-pr.tx)<=72){
-          damageEnemy(en,en===tgt?pr.dmg:pr.dmg*.6,
-            {aoe:true,school:"fire",color:"#ffb37a",pcolor:"#ff8a3d"});
-          if(!en.dead&&S.mage.burn>0&&en.immuneSchool!=="fire"){
-            en.burn=S.mage.burn;en.burnT=3.5;}
-        }
-      });
-    }else if(pr.kind==="fireball"){
-      fireExplosion(pr.tx,pr.ty,pr.explode>0);
-      var radius=96+(pr.explode>0?36:0);
-      addFx("ring",pr.tx,GROUND+6,{life:.6,r:radius});
-      S.enemies.slice().forEach(function(en){
-        if(Math.abs(en.x-pr.tx)<=radius){
-          damageEnemy(en,en===tgt?pr.dmg+pr.explode:pr.dmg*.62+pr.explode*.7,{aoe:true,school:"fire",color:"#ffb37a",pcolor:"#ff8a3d"});
-          if(!en.dead&&pr.burn>0&&en.immuneSchool!=="fire"){en.burn=pr.burn;en.burnT=3.5;}
-        }
-      });
-    }else if(pr.kind==="frostnova"){
-      iceExplosion(pr.tx,pr.ty,true);
-      var fradius=96;
-      addFx("ringice",pr.tx,GROUND+6,{life:.6,r:fradius});
-      S.enemies.slice().forEach(function(en){
-        if(Math.abs(en.x-pr.tx)<=fradius){
-          damageEnemy(en,en===tgt?pr.dmg:pr.dmg*.6,{aoe:true,school:"ice",color:"#a5f3fc",pcolor:"#a5f3fc"});
-          if(!en.dead)applyChill(en,1);
-        }
-      });
-    }else if(pr.kind==="chainbolt"){
-      /* chain lightning: jumps to nearby foes, every jump rolls
-         0..huge on its own — fizzles and monster hits both happen */
-      beep(1700,.18,"sawtooth",.04,-1200);S.shake=Math.max(S.shake,4);
-      var chainTargets=sortedEnemies().filter(function(en){
-        return Math.abs(en.x-pr.tx)<=190;}).slice(0,4);
-      if(tgt&&!tgt.dead&&chainTargets.indexOf(tgt)<0)chainTargets.unshift(tgt);
-      var px=companionX("mage")+29,py=GROUND-132;
-      chainTargets.forEach(function(en,ci){
-        S.parts.push({x:en.x,y:en.y-70,vx:0,vy:0,t:0,life:.3,color:"#ffe066",size:5,bolt:{x1:px,y1:py}});
-        px=en.x;py=en.y-70;
-        var roll=lightningRoll(pr.dmg*(ci===0?1:.75));
-        if(roll<pr.dmg*.06)addFloat(en.x,en.y-150,"0 fizzle","#cbb98e",14);
-        damageEnemy(en,roll,{aoe:true,school:"lightning",color:"#ffe066",pcolor:"#ffe066",
-          crit:roll>pr.dmg*1.8});
-        if(!en.dead)applyStatic(en);
-      });
     }
   }
 }
@@ -2540,6 +2495,7 @@ function enemyProjUpdate(dt){
       if(pr.attacker&&!pr.attacker.dead&&!pr.attacker.boss&&!pr.attacker.mirrorHero){
         tryMobControl(pr.attacker);
         if(DOT_TYPES[pr.attacker.dmgType]&&Math.random()<.5){
+          if(S.debuffs.dotT<=0)S.debuffs.dotDps=0;
           S.debuffs.dotT=Math.max(S.debuffs.dotT,3.5);
           S.debuffs.dotDps=Math.max(S.debuffs.dotDps,Math.round(pr.dmg*.13));
           S.debuffs.dotLabel=pr.attacker.dmgType;
@@ -2552,7 +2508,7 @@ function enemyProjUpdate(dt){
 /* ================= Main update ================= */
 function update(dt){
   S.time+=dt;
-  if(S.bannerT>0){S.bannerT-=dt;if(S.bannerT<=0)$("banner").classList.remove("on");}
+  if(S.bannerT>0&&!S.paused){S.bannerT-=dt;if(S.bannerT<=0)$("banner").classList.remove("on");}
   S.floats=S.floats.filter(function(f){f.t+=dt;f.y-=42*dt;return f.t<1.15;});
   S.parts=S.parts.filter(function(p){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=260*(p.grav===undefined?1:p.grav)*dt;if(p.shape==="snow")p.x+=Math.sin(S.time*6+p.y*.08)*22*dt;return p.t<p.life;});
   S.fx=S.fx.filter(function(f){f.t+=dt;return f.t<f.life;});
@@ -2591,7 +2547,8 @@ function update(dt){
   if(db.partyDotT>0){db.partyDotT-=dt;db.partyDotTick-=dt;
     if(db.partyDotTick<=0){db.partyDotTick=1;
       ["priest","archer","mage"].forEach(function(m){
-        hurtCompanion(m,db.partyDotDps);});}}
+        hurtCompanion(m,db.partyDotDps);});}
+    if(db.partyDotT<=0)db.partyDotDps=0; /* expired: forget the old peak */}
   if(db.partySlowT>0)db.partySlowT-=dt;
   if(db.ccImmuneT>0)db.ccImmuneT-=dt;
   if(db.dotT>0){db.dotT-=dt;db.dotTick-=dt;
@@ -2601,7 +2558,8 @@ function update(dt){
       k.hp-=dotDmg;k.flash=.15;
       addFloat(KNIGHT_X,GROUND-170,"-"+dotDmg+" "+(db.dotLabel||"burn"),"#ff8a3d",13);
       if(k.hp<=0){knightFatalCheck();return;}
-    }}
+    }
+    if(db.dotT<=0)db.dotDps=0; /* expired: forget the old peak */}
 
   /* spawning: packs grow with the zone (3 concurrent -> 7) */
   if(!S.bossSpawned){
@@ -2959,6 +2917,7 @@ function update(dt){
         ["priest","archer","mage"].forEach(function(m){
           hurtCompanion(m,Math.round(en.dmg*.72*aoeRamp*(aoeCrit?1.6:1)),en);});
         if(DOT_TYPES[en.dmgType]&&Math.random()<.7){
+          if(db.dotT<=0)db.dotDps=0;
           db.dotT=Math.max(db.dotT,3.5);
           db.dotDps=Math.max(db.dotDps,Math.round(en.dmg*.20));
           db.dotLabel=en.dmgType;
@@ -2982,7 +2941,9 @@ function update(dt){
     var pd=S.pending[pdi];pd.t-=dt;
     if(pd.t>0)continue;
     S.pending.splice(pdi,1);
-    if(pd.type==="lance"){
+    if(pd.type==="levelup"){
+      if(S.pendingLevels>0)showLevelUp();
+    }else if(pd.type==="lance"){
       /* the cone pierces everyone; frozen foes' ice blocks shatter
          for bonus damage, unfrozen foes take normal damage */
       S.shake=Math.max(S.shake,4);
@@ -3006,6 +2967,17 @@ function update(dt){
         if(croll<pd.dmg*.06)addFloat(ct.x,ct.y-170,"0 fizzle","#cbb98e",14);
         damageEnemy(ct,croll,{aoe:true,school:"lightning",color:"#ffe066",
           pcolor:"#ffe066",crit:croll>pd.dmg*1.8});
+      }
+    }else if(pd.type==="bossmeteor"){
+      var be=pd.boss;
+      if(be&&!be.dead&&S.boss===be){
+        S.shake=Math.max(S.shake,12);
+        fireExplosion(KNIGHT_X-50,GROUND-70,true);
+        addFx("groundfire",KNIGHT_X-50,GROUND+8,{life:3,r:165});
+        bossAoEParty(be,1.15,"METEOR IMPACT","#ff8a3d");
+        applyPartyControl("stun",2,"STUNNED BY THE METEOR!");
+        S.debuffs.dotT=3;S.debuffs.dotDps=Math.round(be.dmg*.12);S.debuffs.dotLabel="burn";
+        setPartyDot(3,be.dmg*.06);
       }
     }else if(pd.type==="meteor"){
       S.shake=Math.max(S.shake,9);sfx.boom();
@@ -3043,10 +3015,6 @@ function update(dt){
 /* ================= HUD ================= */
 function updateHUD(){
   var k=S.knight,z=zone();
-  var rr=$("relicRow");
-  if(S.relics.length){rr.classList.add("on");
-    rr.textContent="🎁 "+S.relics.map(function(id){return relicById(id).ic;}).join(" ");}
-  else rr.classList.remove("on");
   $("lvTxt").textContent=S.level;
   $("zonePill").textContent=(S.zoneIdx+1)+"/9 "+z.name+
     (S.boss?"":" · "+Math.min(S.killsInZone,z.need)+"/"+z.need);
@@ -3141,7 +3109,7 @@ function drawBackground(){
   var g=ctx.createLinearGradient(0,0,0,560);
   g.addColorStop(0,z.sky[0]);g.addColorStop(1,z.sky[1]);
   ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  var dark=(S.zoneIdx===2||S.zoneIdx>=6); /* fire land, graveyard, cave, castle */
+  var dark=(S.zoneIdx===4||S.zoneIdx>=6); /* fire land, graveyard, cave, castle */
   /* heavy sky: dark crown fading down, dithered banding */
   var sg=ctx.createLinearGradient(0,0,0,420);
   sg.addColorStop(0,"rgba(8,6,14,.62)");sg.addColorStop(.55,"rgba(8,6,14,.18)");sg.addColorStop(1,"rgba(8,6,14,0)");
@@ -3161,7 +3129,7 @@ function drawBackground(){
   if(dark){R(392,86,44,44,"#f5eeda");R(404,78,36,52,"#f5eeda");R(402,92,10,10,"#ddd2b8");R(418,108,8,8,"#ddd2b8");}
   else{R(398,70,52,52,"#e0c890");R(390,82,68,28,"#e0c890");R(406,62,36,68,"#cdb078");}
   /* stars in dark zones */
-  if(S.zoneIdx>=7||S.zoneIdx===2){ctx.fillStyle="rgba(255,255,255,.85)";
+  if(S.zoneIdx>=7||S.zoneIdx===4){ctx.fillStyle="rgba(255,255,255,.85)";
     for(var s=0;s<36;s++){var sx=hash(s*3+1)*W,sy=hash(s*7+2)*300;
       if(hash(s+t*.0)>.25)ctx.fillRect(sx,sy,3,3);}}
   /* clouds */
@@ -5114,7 +5082,7 @@ function drawFx(){
     var p=clamp(f.t/f.life,0,1),a=1-p;
     if(f.kind==="boom"||f.kind==="iceboom"){
       var ice=f.kind==="iceboom",r=f.r*(0.45+0.75*p);
-      DISC(f.x,f.y,r*1.25,ice?"rgba(103,232,249,":"rgba(255,120,40,"+(0.30*a)+")",null);
+      DISC(f.x,f.y,r*1.25,(ice?"rgba(103,232,249,":"rgba(255,120,40,")+(0.30*a)+")",null);
       /* spiky burst star */
       ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.seed+p*.7);
       for(var i=0;i<8;i++){
@@ -5125,7 +5093,7 @@ function drawFx(){
              :(i%2?"rgba(255,179,122,":"rgba(255,106,31,")+(0.92*a)+")",null);
       }
       ctx.restore();
-      DISC(f.x,f.y,r*.46,ice?"rgba(224,242,254,":"rgba(255,243,176,"+(0.95*a)+")",null);
+      DISC(f.x,f.y,r*.46,(ice?"rgba(224,242,254,":"rgba(255,243,176,")+(0.95*a)+")",null);
       DISC(f.x,f.y,r*.24,"rgba(255,255,255,"+a+")",null);
       if(ice){ /* ice shards flying out */
         for(var j=0;j<6;j++){
@@ -5136,12 +5104,12 @@ function drawFx(){
       }
     }else if(f.kind==="ring"||f.kind==="ringice"){
       var ice2=f.kind==="ringice",rr=f.r*(0.35+0.85*p);
-      ctx.fillStyle=ice2?"rgba(103,232,249,":"rgba(255,120,40,"+(0.20*a)+")";
+      ctx.fillStyle=(ice2?"rgba(103,232,249,":"rgba(255,120,40,")+(0.20*a)+")";
       ctx.beginPath();ctx.ellipse(f.x,f.y,rr,rr*.24,0,0,7);ctx.fill();
-      ctx.strokeStyle=ice2?"rgba(165,243,252,":"rgba(255,160,60,"+(0.95*a)+")";
+      ctx.strokeStyle=(ice2?"rgba(165,243,252,":"rgba(255,160,60,")+(0.95*a)+")";
       ctx.lineWidth=5*(1-p)+1.5;
       ctx.beginPath();ctx.ellipse(f.x,f.y,rr,rr*.24,0,0,7);ctx.stroke();
-      ctx.strokeStyle=ice2?"rgba(255,255,255,":"rgba(255,217,77,"+(0.8*a)+")";
+      ctx.strokeStyle=(ice2?"rgba(255,255,255,":"rgba(255,217,77,")+(0.8*a)+")";
       ctx.lineWidth=2;
       ctx.beginPath();ctx.ellipse(f.x,f.y,rr*.72,rr*.17,0,0,7);ctx.stroke();
     }else if(f.kind==="meteor"){
