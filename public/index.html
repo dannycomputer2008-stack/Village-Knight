@@ -445,7 +445,7 @@ var ZONES=[
  {name:"Crystal Cave",sub:"Beautiful. Deadly. Both.",sky:["#120e26","#382c5e"],far:"#241e42",ground:"#2c2648",path:"#4e4474",prop:"crystal",
   mobs:["crystalbrute","bat","crystalslime"],need:57,
   boss:{kind:"golem",name:"Crystal Golem",hp:84000,dmg:56,xp:1750,atkInt:1.75,ramp:.064,
-    skills:[{name:"Crystal Mirror",type:"mirror",cd:12.5,firstT:5.5},{name:"Crystal Shards",type:"volley",cd:7.5,firstT:3.5}]}},
+    skills:[{name:"Crystal Mirror",type:"mirror",cd:12.5,firstT:5.5,maxCasts:2},{name:"Crystal Shards",type:"volley",cd:7.5,firstT:3.5}]}},
  {name:"Dark Castle",sub:"The Demon King waits. End this.",sky:["#0e0a1e","#38244a"],far:"#1e1832",ground:"#262038",path:"#423a56",prop:"castle",
   mobs:["darkknight","demon","warlock"],need:62,
   boss:{kind:"demonking",name:"DEMON KING",hp:77000,dmg:52,xp:2600,final:true,atkInt:1.45,ramp:.132,magicImmune:true,
@@ -598,7 +598,7 @@ priest:[
  {id:"p_heal",ic:"✚",nm:"Heal",fam:"HOLY",ds:"SINGLE: +260 to the hero with the lowest HP %. Aria has no normal attack.",max:99,fn:function(){S.priest.heal+=dimAmt(260,"p_heal");}},
  {id:"p_pom",ic:"✦",nm:"Prayer of Mending",fam:"HOLY",ds:"GROUP: heal ALL heroes +460 every 6s.",max:99,fn:function(){S.priest.pom+=dimAmt(460,"p_pom");}},
  {id:"p_dispel",ic:"✧",nm:"Dispel",fam:"HOLY",ds:"Breaks web / stun / freeze / fear / slow on the party. Faster each rank.",max:4,fn:function(){S.priest.dispel+=1;S.priest.dispelT=0;}},
- {id:"p_resurrect",ic:"♱",nm:"Resurrection",fam:"HOLY",ds:"ONCE per zone: revive a fallen teammate (not Aria) at 80% HP. Lv2: +20% shield. Lv3: revive ALL fallen teammates.",max:3,fn:function(){S.priest.resurrect+=1;}},
+ {id:"p_resurrect",ic:"♱",nm:"Resurrection",fam:"HOLY",ds:"ONCE per zone: revive the fallen Knight at 80% HP (back line won't trigger it). Lv2: Knight first; if he stands, raises a fallen back-liner, +20% shield. Lv3: revive ALL fallen teammates (not Aria).",max:3,fn:function(){S.priest.resurrect+=1;}},
  {id:"p_shield",ic:"◉",nm:"Power Word: Shield",fam:"DISCIPLINE",ds:"+105 absorb shield on the lowest-HP% hero, refreshed. Only Aria shields.",max:99,fn:function(){S.priest.shieldAmt+=dimAmt(105,"p_shield");S.priest.shieldT=0;}},
  {id:"p_renew",ic:"❀",nm:"Renew",fam:"HOLY",ds:"+7 HP/sec on the Knight.",max:99,fn:function(){S.priest.renew+=dimAmt(7,"p_renew");}},
  {id:"p_fire",ic:"♨",nm:"Inner Fire",fam:"DISCIPLINE",ds:"+5 Armor for the Knight (reduces all damage).",max:99,fn:function(){S.knight.armor+=dimAmt(5,"p_fire");}},
@@ -1642,6 +1642,7 @@ function spawnBoss(){
     skills:b.skills.map(function(sk,i){
       return {name:sk.name,type:sk.type,cd:sk.cd,
         t:sk.firstT!==undefined?sk.firstT:(i===0?5.5:9),
+        maxCasts:sk.maxCasts||0,casts:0,
         summonKind:sk.summonKind,summonN:sk.summonN};}),
     atkInt:b.atkInt||1.6,fightT:0,ramp:b.ramp||.012,baseDmg:b.dmg,immuneT:0,rampShown:0,
     state:"approach",t:1.2,flash:0,phase:0,slow:0,slowT:0,freeze:0,
@@ -1849,6 +1850,11 @@ function bossSkill(e,sk){
          3. Only when every mirror falls does the golem return,
             killable — and if it casts again, the whole cycle
             repeats: vanish, mirror, shatter, mirrors, return.
+            It casts at most TWICE per fight (maxCasts in the zone
+            data); after the second mirror party falls, the golem
+            stays killable and only Crystal Shards + the enrage
+            ramp remain — a party too slow to finish it still dies
+            to the ramp.
          Mirror heroes are crystal copies with several times a
          hero's HP (see spawnMirrorParty), so the fight lasts
          seconds and costs the party real health — sometimes the
@@ -2145,10 +2151,13 @@ function partyUpdate(dt){
   if(S.debuffs.partySlowT>0)dt*=.55; /* bog curse / crystallized */
   /* Priest — NO normal attack; only skills. She is the party's only
      source of healing and shields:
-       Resurrection: ONCE per zone, any fallen teammate except
-         herself (Knight too), back at 80% HP inside a pillar of
-         light under a golden cross with angel wings (1.5s).
-         Lv2 adds a shield, Lv3 raises every fallen teammate.
+       Resurrection: ONCE per zone, back at 80% HP inside a pillar
+         of light under a golden cross with angel wings (1.5s).
+         Aria can never raise herself. Lv1 raises ONLY the Knight —
+         a fallen back-liner neither triggers nor consumes it.
+         Lv2: Knight first; while he still stands, a fallen
+         back-liner is raised instead, with a shield.
+         Lv3 raises every fallen teammate.
        Heal (single): the living hero with the lowest HP %.
        Shield: the living hero with the lowest HP %.
        Prayer of Mending: ALL heroes. */
@@ -2156,10 +2165,14 @@ function partyUpdate(dt){
     if(p.resurrect>0&&!p.resurrectUsedZone){
       var fallenList=["knight","archer","mage"].filter(function(m){
         return m==="knight"?S.knight.dead:(S[m].joined&&S[m].hp<=0);});
-      if(fallenList.length){
+      /* Lv1: Knight only. Lv2: Knight first, else first fallen
+         back-liner. Lv3: everyone fallen. */
+      var toRaise=p.resurrect>=3?fallenList
+        :p.resurrect===2?(fallenList.length?[fallenList[0]]:[])
+        :(S.knight.dead?["knight"]:[]);
+      if(toRaise.length){
         p.resurrectUsedZone=true;
         p.cast=.9;
-        var toRaise=p.resurrect>=3?fallenList:[fallenList[0]];
         toRaise.forEach(function(fallen){
           var c=S[fallen];
           if(fallen==="knight")c.dead=false;
@@ -2864,9 +2877,13 @@ function update(dt){
          damage ramp above never stops. That is the pressure. */
       if(en.wrapT<=0&&en.mirrorT<=0){
         for(var ski=0;ski<en.skills.length;ski++){
-          var sk=en.skills[ski];sk.t-=dt;
+          var sk=en.skills[ski];
+          /* capped skills (Crystal Mirror: twice per fight) never
+             fire again once their casts are spent */
+          if(sk.maxCasts&&sk.casts>=sk.maxCasts)continue;
+          sk.t-=dt;
           if(sk.t<=0){
-            sk.t=sk.cd;
+            sk.t=sk.cd;sk.casts++;
             bossSkill(en,sk);
             if(S.mode!=="playing")return;
           }
@@ -3079,8 +3096,9 @@ function updateHUD(){
       (S.boss.phase2?"  ☠ SUPER DEMON -50% DMG TAKEN":"")+
       (S.boss.wrapT>0?"  🫧 ENGULFING "+Math.ceil(S.boss.wrapT)+"s":"");
     $("bossFill").style.width=clamp(S.boss.hp/S.boss.maxHp*100,0,100)+"%";
-    var nextSk=S.boss.skills[0];
-    S.boss.skills.forEach(function(sk){if(sk.t<nextSk.t)nextSk=sk;});
+    var liveSk=S.boss.skills.filter(function(sk){return !(sk.maxCasts&&sk.casts>=sk.maxCasts);});
+    var nextSk=liveSk[0]||S.boss.skills[0];
+    liveSk.forEach(function(sk){if(sk.t<nextSk.t)nextSk=sk;});
     var casting=nextSk.t<=0.9;
     bb.classList.toggle("casting",casting);
     $("bossSkillName").textContent=(casting?"⚠ CASTING: ":"NEXT: ")+nextSk.name+
