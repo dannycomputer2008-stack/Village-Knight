@@ -130,6 +130,25 @@
   .tag.single{color:#ffd94d;border-color:#ffd94d;background:rgba(255,217,77,.12)}
   .tag.aoe{color:#ff9ecb;border-color:#ff9ecb;background:rgba(255,158,203,.12)}
   .tag.support{color:#8ce0ff;border-color:#8ce0ff;background:rgba(140,224,255,.12)}
+  .tag.relic{color:#ffe9a8;border-color:#e8b84b;background:rgba(232,184,75,.16)}
+  /* boss treasure chest: three relics, gold-trimmed */
+  .card.relicCard{border-color:#e8b84b;background:linear-gradient(180deg,#3a2a16,#21160c);
+    box-shadow:inset 0 0 0 1px #0d0806,0 0 16px rgba(232,184,75,.28),0 6px 0 rgba(0,0,0,.5)}
+  .card.relicCard .ic{background:linear-gradient(180deg,#e8b84b,#8a5c14);border-color:#ffe9a8}
+  .card.relicCard .who{color:#e8b84b}
+  /* owned relics: one compact icon row under the party bars */
+  #relicRow{display:none;margin-top:4px;background:rgba(18,12,10,.5);border:1.5px solid rgba(201,163,92,.6);
+    border-radius:4px;padding:2px 7px;font-size:12px;line-height:1.5;letter-spacing:.18em;
+    text-shadow:1px 1px 0 rgba(0,0,0,.8);white-space:nowrap;overflow:hidden}
+  #relicRow.on{display:block}
+  /* the title the King bestows, on the ending screen */
+  #titleBanner{display:none;margin:4px 0 2px;padding:12px 18px;border:3px solid #e8b84b;border-radius:6px;
+    background:linear-gradient(180deg,rgba(58,42,22,.92),rgba(28,18,10,.94));
+    box-shadow:inset 0 0 0 2px #241812,0 0 22px rgba(232,184,75,.35)}
+  #titleBanner.on{display:block}
+  #titleBanner .tk{font-size:10.5px;font-weight:900;letter-spacing:.14em;color:#cbb98e}
+  #titleBanner .tv{font-family:"Press Start 2P",monospace;font-size:17px;line-height:1.5;color:#ffd94d;
+    text-shadow:2px 2px 0 #6e2a08;margin-top:5px}
   /* ---------- Story dialogue ---------- */
   #dialogue{position:absolute;left:12px;right:12px;bottom:0;z-index:12;display:none;
     margin-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
@@ -182,6 +201,7 @@
         <div class="bar"><i id="mageFill" style="background:linear-gradient(180deg,#ffb37a,#e0531f)"></i></div>
       </div>
     </div>
+    <div id="relicRow" aria-label="Relics owned"></div>
   </div>
 
   <div id="bossBar">
@@ -217,6 +237,7 @@
   <div class="overlay" id="endScreen">
     <h2 class="title pix" style="font-size:26px" id="endTitle">YOU DIED</h2>
     <p class="tagline" id="endText"></p>
+    <div id="titleBanner"><div class="tk">👑 TITLE BESTOWED BY THE KING</div><div class="tv" id="titleName"></div></div>
     <div class="stats" id="endStats"></div>
     <button class="bigBtn" id="btnAgain">↻ PLAY AGAIN</button>
   </div>
@@ -286,14 +307,14 @@ var MOB={
     control:{t:"fear",ch:.62,dur:2.6,label:"FEARED!"}},
   zombie:{hp:170,dmg:22,xp:76,spd:40,scale:1.05,name:"Plague Zombie",role:"aoe",dmgType:"poison"},
   /* Crystal Cave */
-  crystalbrute:{hp:200,dmg:24,xp:84,spd:40,scale:1.05,name:"Crystal Brute",role:"melee",dmgType:"physical"},
-  bat:{hp:112,dmg:22,xp:76,spd:82,scale:.82,fly:1,name:"Cave Bat",role:"ranged",dmgType:"shadow",proj:"#c4a6ff"},
-  crystalslime:{hp:168,dmg:23,xp:90,spd:42,scale:1.02,name:"Crystal Slime",role:"aoe",dmgType:"crystal",
+  crystalbrute:{hp:222,dmg:27,xp:84,spd:40,scale:1.05,name:"Crystal Brute",role:"melee",dmgType:"physical"},
+  bat:{hp:124,dmg:25,xp:76,spd:82,scale:.82,fly:1,name:"Cave Bat",role:"ranged",dmgType:"shadow",proj:"#c4a6ff"},
+  crystalslime:{hp:186,dmg:26,xp:90,spd:42,scale:1.02,name:"Crystal Slime",role:"aoe",dmgType:"crystal",
     control:{t:"slow",ch:.68,dur:4.5,label:"CRYSTALLIZED — SLOWED!"}},
   /* Dark Castle */
-  darkknight:{hp:240,dmg:27,xp:104,spd:52,scale:1.1,name:"Dark Knight",role:"melee",dmgType:"physical"},
-  demon:{hp:205,dmg:26,xp:98,spd:56,scale:1.12,name:"Demon",role:"ranged",dmgType:"shadow",proj:"#ff8ac2"},
-  warlock:{hp:175,dmg:27,xp:110,spd:48,scale:1.05,name:"Hell Warlock",role:"aoe",dmgType:"fire",
+  darkknight:{hp:266,dmg:30,xp:104,spd:52,scale:1.1,name:"Dark Knight",role:"melee",dmgType:"physical"},
+  demon:{hp:228,dmg:29,xp:98,spd:56,scale:1.12,name:"Demon",role:"ranged",dmgType:"shadow",proj:"#ff8ac2"},
+  warlock:{hp:194,dmg:30,xp:110,spd:48,scale:1.05,name:"Hell Warlock",role:"aoe",dmgType:"fire",
     control:{t:"fear",ch:.66,dur:2.8,label:"TERRIFIED!"}}
 };
 /* Nine zones, in road order: Village (rescue Aria) -> Forest
@@ -325,24 +346,27 @@ var ZONES=[
     skills:[{name:"Giant Meteor",type:"bigmeteor",cd:13,firstT:7.5},{name:"Fire Breath",type:"breath",cd:8.5,firstT:4}]}},
  {name:"Snowfield",sub:"Something big moves in the white…",sky:["#3d546e","#9ab4c8"],far:"#7d96ac",ground:"#b4c4d2",path:"#94a8ba",prop:"snowpine",
   mobs:["wolf","frostcrow","snowman"],need:50,
-  boss:{kind:"yeti",name:"Frost Yeti King",hp:46200,dmg:38,xp:1080,atkInt:1.7,ramp:.071,immuneSchool:"ice",
+  boss:{kind:"yeti",name:"Frost Yeti King",hp:43000,dmg:38,xp:1080,atkInt:1.7,ramp:.071,immuneSchool:"ice",
     skills:[{name:"Frost Nova",type:"frost",cd:8.5},{name:"Ice Boulder",type:"boulder",cd:11.5}]}},
  {name:"Graveyard",sub:"The dead do not rest here.",sky:["#161c2e","#46526a"],far:"#26322c",ground:"#2c382c",path:"#5c6454",prop:"grave",
   mobs:["skeleton","ghost","zombie"],need:54,
-  boss:{kind:"ghost",name:"Wailing Banshee",hp:16000,dmg:42,xp:1380,atkInt:1.55,ramp:.088,immuneSchool:"lightning",
-    /* HP tuned for the seamless immunity + full/30% drain: at the
-       old 30000 she was unkillable; 16000 keeps her a hard poison
-       check (sim: balanced fire kills her ~20/21, avg ~43s) */
+  boss:{kind:"ghost",name:"Wailing Banshee",hp:14500,dmg:42,xp:1380,atkInt:1.55,ramp:.088,immuneSchool:"lightning",
+    /* HP tuned for the seamless immunity + full/30% drain, and for
+       Aria no longer having Smite as filler magic damage during
+       the physical-immune phase: 14500 keeps her a hard poison
+       check without making lightning parties stall out. */
     trait:"Physical ⇄ Magic Immune, seamless",
     skills:[{name:"Life Drain",type:"lifedrain",cd:10,firstT:8}]}},
+ /* Late-game pressure pass: Crystal Cave + Dark Castle mobs/bosses
+    tuned up so even a correct build finishes near a wipe. */
  {name:"Crystal Cave",sub:"Beautiful. Deadly. Both.",sky:["#120e26","#382c5e"],far:"#241e42",ground:"#2c2648",path:"#4e4474",prop:"crystal",
   mobs:["crystalbrute","bat","crystalslime"],need:57,
-  boss:{kind:"golem",name:"Crystal Golem",hp:68000,dmg:50,xp:1750,atkInt:1.75,ramp:.068,
-    skills:[{name:"Crystal Mirror",type:"mirror",cd:13,firstT:5.5},{name:"Crystal Shards",type:"volley",cd:8,firstT:3.5}]}},
+  boss:{kind:"golem",name:"Crystal Golem",hp:77000,dmg:54,xp:1750,atkInt:1.75,ramp:.077,
+    skills:[{name:"Crystal Mirror",type:"mirror",cd:12.5,firstT:5.5},{name:"Crystal Shards",type:"volley",cd:7.5,firstT:3.5}]}},
  {name:"Dark Castle",sub:"The Demon King waits. End this.",sky:["#0e0a1e","#38244a"],far:"#1e1832",ground:"#262038",path:"#423a56",prop:"castle",
   mobs:["darkknight","demon","warlock"],need:62,
-  boss:{kind:"demonking",name:"DEMON KING",hp:68000,dmg:48,xp:2600,final:true,atkInt:1.45,ramp:.120,magicImmune:true,
-    skills:[{name:"Hellfire",type:"hellfire",cd:8},{name:"Rise, My Demons",type:"summon",summonKind:"demon",summonN:3,cd:14}]}}
+  boss:{kind:"demonking",name:"DEMON KING",hp:77000,dmg:52,xp:2600,final:true,atkInt:1.45,ramp:.132,magicImmune:true,
+    skills:[{name:"Hellfire",type:"hellfire",cd:7.5},{name:"Rise, My Demons",type:"summon",summonKind:"demon",summonN:3,cd:13}]}}
 ];
 function zoneAt(i){return ZONES[Math.min(i,ZONES.length-1)];}
 function mobRole(kind){return MOB[kind].role;}
@@ -373,8 +397,7 @@ function newState(){
     knight:{hp:280,maxHp:280,atk:28,armor:11,block:0.14,crit:0.05,atkInt:0.36,atkT:0,swing:0,blockWin:0,blockCd:0,
       defMelee:0,defRanged:0,defAoe:0,shield:0,shieldExpT:0,flash:0,dead:false,bodyguard:0},
     priest:{joined:false,hp:150,maxHp:150,shield:0,shieldExpT:0,heal:55,healInt:2.2,healT:1,shieldAmt:0,shieldT:0,renew:0,renewT:0,
-      pom:0,pomT:0,nova:0,novaT:0,smite:0,smiteT:0,hymn:0,hymnT:0,guardian:0,guardianReady:false,
-      resurrect:0,resurrectT:0,dispel:0,dispelT:0,cast:0,flash:0},
+      pom:0,pomT:0,resurrect:0,resurrectUsedZone:false,dispel:0,dispelT:0,cast:0,flash:0},
     /* Sylva: SINGLE-target only. No AoE of any kind — she is the
        boss-killer: her damage deals 25% to monsters, 125% to bosses. */
     archer:{joined:false,hp:150,maxHp:150,shield:0,shieldExpT:0,dmg:14,int:1.0,t:0.6,crit:0.10,poison:0,
@@ -385,11 +408,16 @@ function newState(){
        Fire = burn DoT · Ice = slow/freeze small monsters (bosses
        immune) · Lightning = damage rolls 0..huge. */
     mage:{joined:false,school:null,hp:140,maxHp:140,shield:0,shieldExpT:0,fb:22,fbInt:2.3,t:1,burn:0,explode:0,frost:0,
-      chain:0,chainT:0,third:0,thirdT:4,energy:0,overload:0,staticField:0,shatter:0,cast:0,flash:0,
+      chain:0,chainT:0,third:0,thirdT:4,cdrRank:0,hasteRank:0,overload:0,staticField:0,shatter:0,cast:0,flash:0,
+      casting:-1,castT:0,castDur:0,
       breathT:0,breathTick:0,blizzardT:0,blizzardTick:0,dragonT:0,dragonBallT:0,
       staticT:0,staticTick:0},
     stacks:{}, score:0, shake:0, slamEchoT:0, slamX:183, squeeze:0, deathBlasts:0, captiveX:null, lastHitKind:null, lastHitBoss:false,
-    bannerT:0, muted:false, runTime:0, zonesCleared:0, cleared:false
+    bannerT:0, muted:false, runTime:0, zonesCleared:0, cleared:false,
+    /* boss treasure: one small relic per boss, kept for the whole run.
+       totalDamage feeds the ending DPS; finalTime/finalDps/title are
+       frozen the moment the Demon King falls. */
+    relics:[], totalDamage:0, finalTime:0, finalDps:0, title:null
   };
 }
 S=newState();
@@ -398,7 +426,7 @@ function scaleMul(){ /* mob HP scaling inside/beyond named zones */
   var extra=Math.max(0,S.zoneIdx-(ZONES.length-1));
   return 1+S.zoneIdx*0.45+Math.max(0,S.zoneIdx-2)*0.68+S.killsInZone*0.006+extra*0.35;
 }
-function scoreNow(){var sp=S.cleared?Math.max(0,5400-Math.floor(S.runTime))*2:0;return S.zonesCleared*1000+S.kills*10+S.bossKills*300+S.level*50+sp;}
+function scoreNow(){var t=S.cleared&&S.finalTime?S.finalTime:S.runTime;var sp=S.cleared?Math.max(0,5400-Math.floor(t))*2:0;return S.zonesCleared*1000+S.kills*10+S.bossKills*300+S.level*50+sp;}
 
 /* ================= Audio (tiny synth) ================= */
 var AC=null;
@@ -484,15 +512,12 @@ knight:[
  {id:"k_bodyguard",ic:"◉",nm:"Bodyguard",ds:"Companions behind you take 13% less damage.",max:5,fn:function(){S.knight.bodyguard=Math.min(.65,S.knight.bodyguard+.13);}}
 ],
 priest:[
- {id:"p_heal",ic:"✚",nm:"Heal",fam:"HOLY",ds:"SINGLE: +215 to the hero with the lowest HP %. Aria has no normal attack.",max:99,fn:function(){S.priest.heal+=dimAmt(215,"p_heal");}},
- {id:"p_pom",ic:"✦",nm:"Prayer of Mending",fam:"HOLY",ds:"GROUP: heal ALL heroes +380 every 6s.",max:99,fn:function(){S.priest.pom+=dimAmt(380,"p_pom");}},
+ {id:"p_heal",ic:"✚",nm:"Heal",fam:"HOLY",ds:"SINGLE: +260 to the hero with the lowest HP %. Aria has no normal attack.",max:99,fn:function(){S.priest.heal+=dimAmt(260,"p_heal");}},
+ {id:"p_pom",ic:"✦",nm:"Prayer of Mending",fam:"HOLY",ds:"GROUP: heal ALL heroes +460 every 6s.",max:99,fn:function(){S.priest.pom+=dimAmt(460,"p_pom");}},
  {id:"p_dispel",ic:"✧",nm:"Dispel",fam:"HOLY",ds:"Breaks web / stun / freeze / fear / slow on the party. Faster each rank.",max:4,fn:function(){S.priest.dispel+=1;S.priest.dispelT=0;}},
- {id:"p_hymn",ic:"♪",nm:"Divine Hymn",fam:"HOLY",ds:"GROUP: heal ALL heroes +170 every 18s.",max:99,fn:function(){S.priest.hymn+=dimAmt(170,"p_hymn");}},
- {id:"p_resurrect",ic:"♱",nm:"Resurrection",fam:"HOLY",ds:"Revive any fallen teammate (not Aria) at 55% HP (34s CD). Once per zone, the Knight survives death at 55% HP.",max:3,fn:function(){S.priest.resurrect+=1;S.priest.guardian=1;S.priest.guardianReady=true;}},
- {id:"p_shield",ic:"◉",nm:"Power Word: Shield",fam:"DISCIPLINE",ds:"+90 absorb shield on the lowest-HP% hero, refreshed. Only Aria shields.",max:99,fn:function(){S.priest.shieldAmt+=dimAmt(90,"p_shield");S.priest.shieldT=0;}},
+ {id:"p_resurrect",ic:"♱",nm:"Resurrection",fam:"HOLY",ds:"ONCE per zone: revive a fallen teammate (not Aria) at 80% HP. Lv2: +20% shield. Lv3: revive ALL fallen teammates.",max:3,fn:function(){S.priest.resurrect+=1;}},
+ {id:"p_shield",ic:"◉",nm:"Power Word: Shield",fam:"DISCIPLINE",ds:"+105 absorb shield on the lowest-HP% hero, refreshed. Only Aria shields.",max:99,fn:function(){S.priest.shieldAmt+=dimAmt(105,"p_shield");S.priest.shieldT=0;}},
  {id:"p_renew",ic:"❀",nm:"Renew",fam:"HOLY",ds:"+7 HP/sec on the Knight.",max:99,fn:function(){S.priest.renew+=dimAmt(7,"p_renew");}},
- {id:"p_nova",ic:"☀",nm:"Holy Nova",fam:"HOLY",ds:"AoE: damage ALL enemies, heal the party.",max:99,fn:function(){S.priest.nova+=dimAmt(46,"p_nova");}},
- {id:"p_smite",ic:"⚡",nm:"Smite",fam:"HOLY",ds:"SINGLE: smite the front enemy. Good vs bosses.",max:99,fn:function(){S.priest.smite+=dimAmt(82,"p_smite");}},
  {id:"p_fire",ic:"♨",nm:"Inner Fire",fam:"DISCIPLINE",ds:"+5 Armor for the Knight (reduces all damage).",max:99,fn:function(){S.knight.armor+=dimAmt(5,"p_fire");}},
  {id:"p_fort",ic:"♥",nm:"Power Word: Fortitude",fam:"DISCIPLINE",ds:"+52 Knight / +35 party Max HP, healed.",max:99,fn:function(){var a=Math.round(dimAmt(52,"p_fort"));S.knight.maxHp+=a;healKnight(a);["priest","archer","mage"].forEach(function(m){if(S[m].joined){S[m].maxHp+=Math.round(a*2/3);S[m].hp+=Math.round(a*2/3);}});}}
 ],
@@ -510,27 +535,30 @@ archer:[
 /* Bram is AoE only — no normal attack, no single-target spell.
    Vs bosses his AoE deals 25%, so he clears the crowd instead. */
 mageFire:[
- {id:"f_breath",ic:"🔥",nm:"Dragon Breath",fam:"FIRE · AoE",ds:"AoE: spray a thick fire pillar across the screen for 2s. +460. Casts at once when chosen.",max:99,fn:function(){S.mage.fb+=dimAmt(460,"f_breath");S.mage.t=Math.min(S.mage.t,.01);}},
- {id:"f_meteor",ic:"☄",nm:"Meteor",fam:"FIRE · AoE",ds:"AoE: giant meteor + burning ground. +440. The meteor falls at once when chosen.",max:99,fn:function(){S.mage.chain+=dimAmt(440,"f_meteor");S.mage.chainT=Math.min(S.mage.chainT,.01);}},
- {id:"f_dragon",ic:"🐉",nm:"Little Red Dragon",fam:"FIRE · SUMMON",ds:"Summon a little red dragon above Bram for 8s; it spits small fireballs. +245. It appears at once when chosen.",max:99,fn:function(){S.mage.third+=dimAmt(245,"f_dragon");S.mage.thirdT=Math.min(S.mage.thirdT,.01);}},
- {id:"f_ignite",ic:"♨",nm:"Ignite",fam:"FIRE · AoE",ds:"Burning: +76 damage/sec on everything you hit.",max:99,fn:function(){S.mage.burn+=dimAmt(76,"f_ignite");}},
- {id:"f_kindle",ic:"»",nm:"Kindling",fam:"FIRE",ds:"Cast 18% faster.",max:5,fn:function(){S.mage.energy+=1;S.mage.fbInt*=.82;}}
+ {id:"f_breath",ic:"🔥",nm:"Dragon Breath",fam:"FIRE · AoE",ds:"AoE: spray a thick fire pillar across the screen for 2s. +530. Begins casting at once when chosen.",max:99,fn:function(){S.mage.fb+=dimAmt(530,"f_breath");S.mage.t=Math.min(S.mage.t,.01);}},
+ {id:"f_meteor",ic:"☄",nm:"Meteor",fam:"FIRE · AoE",ds:"AoE: giant meteor + burning ground. +505. Begins casting at once when chosen.",max:99,fn:function(){S.mage.chain+=dimAmt(505,"f_meteor");S.mage.chainT=Math.min(S.mage.chainT,.01);}},
+ {id:"f_dragon",ic:"🐉",nm:"Little Red Dragon",fam:"FIRE · SUMMON",ds:"Summon a little red dragon above Bram for 8s; it spits small fireballs. +280. Begins casting at once when chosen.",max:99,fn:function(){S.mage.third+=dimAmt(280,"f_dragon");S.mage.thirdT=Math.min(S.mage.thirdT,.01);}},
+ {id:"f_ignite",ic:"♨",nm:"Ignite",fam:"FIRE · AoE",ds:"Burning: +88 damage/sec on everything you hit.",max:99,fn:function(){S.mage.burn+=dimAmt(88,"f_ignite");}},
+ {id:"m_cdr",ic:"◔",nm:"Cooldown Mastery",fam:"ARCANE",ds:"ALL mage skill cooldowns -12%.",max:5,fn:function(){S.mage.cdrRank+=1;}},
+ {id:"m_haste",ic:"»",nm:"Fast Casting",fam:"ARCANE",ds:"ALL mage cast times -18%.",max:5,fn:function(){S.mage.hasteRank+=1;}}
 ],
 mageIce:[
- {id:"i_lance",ic:"🔨",nm:"Ice Lance",fam:"ICE · AoE",ds:"AoE: ice hammer pierces ALL foes. +125% damage vs frozen monsters. +520.",max:99,fn:function(){S.mage.fb+=dimAmt(520,"i_lance");S.mage.t=Math.min(S.mage.t,.01);}},
- {id:"i_blizzard",ic:"🌨",nm:"Blizzard",fam:"ICE · AoE",ds:"AoE: snowfall over all foes, sustained damage, chance to freeze small foes. +430.",max:99,fn:function(){S.mage.chain+=dimAmt(430,"i_blizzard");S.mage.chainT=Math.min(S.mage.chainT,.01);}},
- {id:"i_nova",ic:"❄",nm:"Frost Nova",fam:"ICE · AoE",ds:"AoE: freeze ALL small foes solid. Bosses immune to the freeze. +430.",max:99,fn:function(){S.mage.third+=dimAmt(430,"i_nova");S.mage.thirdT=Math.min(S.mage.thirdT,.01);}},
- {id:"i_deepfreeze",ic:"⬡",nm:"Deep Freeze",fam:"ICE · CONTROL",ds:"Longer freezes; ice hits on frozen monsters deal +125% and shatter bonus. Bosses immune.",max:5,fn:function(){S.mage.frost+=1;S.mage.shatter+=55;}},
- {id:"i_coldsnap",ic:"»",nm:"Cold Snap",fam:"ICE",ds:"Cast 20% faster.",max:5,fn:function(){S.mage.energy+=1;S.mage.fbInt*=.80;}}
+ {id:"i_lance",ic:"▶",nm:"Ice Lance",fam:"ICE · AoE",ds:"AoE: a pointed ice cone shoots right, piercing ALL foes. Shatters frozen foes for +125% damage. Never freezes. +660.",max:99,fn:function(){S.mage.fb+=dimAmt(660,"i_lance");S.mage.t=Math.min(S.mage.t,.01);}},
+ {id:"i_blizzard",ic:"🌨",nm:"Blizzard",fam:"ICE · AoE",ds:"AoE: a tall, wide snowfall over all foes, sustained damage, chance to freeze small foes in ice. +545.",max:99,fn:function(){S.mage.chain+=dimAmt(545,"i_blizzard");S.mage.chainT=Math.min(S.mage.chainT,.01);}},
+ {id:"i_nova",ic:"❄",nm:"Frost Nova",fam:"ICE · AoE",ds:"AoE: freeze ALL small foes solid in ice. Bosses immune to the freeze. +545.",max:99,fn:function(){S.mage.third+=dimAmt(545,"i_nova");S.mage.thirdT=Math.min(S.mage.thirdT,.01);}},
+ {id:"i_deepfreeze",ic:"⬡",nm:"Deep Freeze",fam:"ICE · CONTROL",ds:"Blizzard freezes more often and for longer; Ice Lance shattering ice deals even more. Bosses immune.",max:5,fn:function(){S.mage.frost+=1;S.mage.shatter+=70;}},
+ {id:"m_cdr",ic:"◔",nm:"Cooldown Mastery",fam:"ARCANE",ds:"ALL mage skill cooldowns -12%.",max:5,fn:function(){S.mage.cdrRank+=1;}},
+ {id:"m_haste",ic:"»",nm:"Fast Casting",fam:"ARCANE",ds:"ALL mage cast times -18%.",max:5,fn:function(){S.mage.hasteRank+=1;}}
 ],
 /* Lightning: every hit rolls 0..huge. Average is fair, the top end is
    the biggest single number in the game — and sometimes it fizzles. */
 mageLightning:[
- {id:"l_chain",ic:"⚡",nm:"Chain Lightning",fam:"LIGHTNING · AoE",ds:"AoE: +465, rolls 0 to huge, jumps foe to foe toward the back.",max:99,fn:function(){S.mage.fb+=dimAmt(465,"l_chain");S.mage.t=Math.min(S.mage.t,.01);}},
- {id:"l_beam",ic:"🌩",nm:"Lightning Beam",fam:"LIGHTNING · AoE",ds:"AoE: a thick beam across the whole screen hits EVERYONE. +580, rolls 0..huge.",max:99,fn:function(){S.mage.chain+=dimAmt(580,"l_beam");S.mage.chainT=Math.min(S.mage.chainT,.01);}},
- {id:"l_static",ic:"≋",nm:"Static Field",fam:"LIGHTNING · AoE",ds:"Electric ring under Bram for 8s: rolls run much higher, foes take tick damage. +170.",max:99,fn:function(){S.mage.third+=dimAmt(170,"l_static");S.mage.staticField+=1;S.mage.thirdT=Math.min(S.mage.thirdT,.01);}},
+ {id:"l_chain",ic:"⚡",nm:"Chain Lightning",fam:"LIGHTNING · AoE",ds:"AoE: +535, rolls 0 to huge, jumps foe to foe toward the back.",max:99,fn:function(){S.mage.fb+=dimAmt(535,"l_chain");S.mage.t=Math.min(S.mage.t,.01);}},
+ {id:"l_beam",ic:"🌩",nm:"Lightning Beam",fam:"LIGHTNING · AoE",ds:"AoE: a thick beam across the whole screen hits EVERYONE. +665, rolls 0..huge.",max:99,fn:function(){S.mage.chain+=dimAmt(665,"l_beam");S.mage.chainT=Math.min(S.mage.chainT,.01);}},
+ {id:"l_static",ic:"≋",nm:"Static Field",fam:"LIGHTNING · AoE",ds:"Electric ring under Bram for 8s: rolls run much higher, foes take tick damage. +195.",max:99,fn:function(){S.mage.third+=dimAmt(195,"l_static");S.mage.staticField+=1;S.mage.thirdT=Math.min(S.mage.thirdT,.01);}},
  {id:"l_overload",ic:"✸",nm:"Overload",fam:"LIGHTNING",ds:"Higher top-end rolls, fewer fizzles.",max:5,fn:function(){S.mage.overload+=1;}},
- {id:"l_swift",ic:"»",nm:"Swift Casting",fam:"LIGHTNING",ds:"Cast 22% faster.",max:5,fn:function(){S.mage.energy+=1;S.mage.fbInt*=.78;}}
+ {id:"m_cdr",ic:"◔",nm:"Cooldown Mastery",fam:"ARCANE",ds:"ALL mage skill cooldowns -12%.",max:5,fn:function(){S.mage.cdrRank+=1;}},
+ {id:"m_haste",ic:"»",nm:"Fast Casting",fam:"ARCANE",ds:"ALL mage cast times -18%.",max:5,fn:function(){S.mage.hasteRank+=1;}}
 ]};
 /* SINGLE = boss damage · AoE = crowd clear · SUPPORT = survive.
    AoE skills deal only 25% to bosses, SINGLE skills 125%, and boss
@@ -542,19 +570,20 @@ mageLightning:[
 var SKILL_TAG={
  k_def_melee:"support",k_def_ranged:"support",k_def_aoe:"support",
  k_block:"support",k_armor:"support",k_hp:"support",k_bodyguard:"support",
- p_heal:"support",p_shield:"support",p_renew:"support",p_pom:"support",p_nova:"aoe",
- p_smite:"single",p_fire:"support",p_fort:"support",p_hymn:"support",
+ p_heal:"support",p_shield:"support",p_renew:"support",p_pom:"support",
+ p_fire:"support",p_fort:"support",
  p_resurrect:"support",p_dispel:"support",
  a_dmg:"single",a_speed:"single",a_crit:"single",a_aimed:"single",a_mark:"single",a_poison:"single",
- f_breath:"aoe",f_meteor:"aoe",f_dragon:"aoe",f_ignite:"aoe",f_kindle:"support",
- i_lance:"aoe",i_blizzard:"aoe",i_nova:"aoe",i_deepfreeze:"support",i_coldsnap:"support",
- l_chain:"aoe",l_beam:"aoe",l_static:"aoe",l_overload:"support",l_swift:"support"
+ f_breath:"aoe",f_meteor:"aoe",f_dragon:"aoe",f_ignite:"aoe",
+ i_lance:"aoe",i_blizzard:"aoe",i_nova:"aoe",i_deepfreeze:"support",
+ l_chain:"aoe",l_beam:"aoe",l_static:"aoe",l_overload:"support",
+ m_cdr:"support",m_haste:"support"
 };
 /* Bram's three active skills per school are LOCKED until their own
    card is picked: point Little Red Dragon and ONLY the little dragon
    appears — Dragon Breath and Meteor stay locked until picked too.
-   (Passives like Ignite / Kindling still need an active skill to
-   work through.) */
+   (Passives like Ignite, Cooldown Mastery and Fast Casting still
+   need an active skill to work through.) */
 var MAGE_SKILL_IDS={fire:["f_breath","f_meteor","f_dragon"],
   ice:["i_lance","i_blizzard","i_nova"],
   lightning:["l_chain","l_beam","l_static"]};
@@ -566,15 +595,16 @@ var MEMBERS=[
  {key:"knight",label:"KNIGHT",role:"Tank · Defense only",ic:"🛡",joined:function(){return true;},
   stat:function(){var k=S.knight;return "HP "+Math.ceil(k.hp)+"/"+k.maxHp+" · DEF "+Math.round(k.defMelee*100)+"/"+Math.round(k.defRanged*100)+"/"+Math.round(k.defAoe*100)+"% (melee/ranged/AoE)";}},
  {key:"priest",label:"PRIEST",role:"Aria · Healer · no normal attack",ic:"✚",joined:function(){return S.priest.joined;},
-  stat:function(){var p=S.priest;return "Heal "+p.heal+" · Group "+p.pom+" · Shield "+p.shieldAmt+(p.resurrect?" · Resurrect Lv"+p.resurrect+(p.resurrectT>0?" ("+Math.ceil(p.resurrectT)+"s)":" ready"):"");}},
+  stat:function(){var p=S.priest;return "Heal "+Math.round(p.heal)+" · Group "+Math.round(p.pom)+" · Shield "+Math.round(p.shieldAmt)+(p.resurrect?" · Resurrect Lv"+p.resurrect+(p.resurrectUsedZone?" (used this zone)":" ready"):"");}},
  {key:"archer",label:"ARCHER",role:"Sylva · Elf Archer",ic:"➶",joined:function(){return S.archer.joined;},
   stat:function(){return "SINGLE only · 25% vs monsters / 125% vs bosses · Arrow "+Math.round(S.archer.dmg)+" · Crit "+Math.round(S.archer.crit*100)+"%"+" · Aimed "+Math.round(S.archer.aimed);}},
  {key:"mage",label:"MAGE",role:"Old Bram · Mage · no normal attack",ic:"✦",joined:function(){return S.mage.joined;},
   stat:function(){var m=S.mage;
     var v=function(slot,val){return mageUnlocked(slot)?Math.round(val):"locked";};
-    if(m.school==="ice")return "❄ ICE AoE · Ice Lance "+v(0,m.fb)+" · Blizzard "+v(1,m.chain)+" · Frost Nova "+v(2,m.third);
-    if(m.school==="fire")return "🔥 FIRE AoE · Dragon Breath "+v(0,m.fb)+" · Meteor "+v(1,m.chain)+" · Little Dragon "+v(2,m.third);
-    if(m.school==="lightning")return "⚡ LIGHTNING AoE · Chain "+v(0,m.fb)+" · Beam "+v(1,m.chain)+" · Static "+v(2,m.third)+" (rolls 0..huge)";
+    var gen=(m.cdrRank?" · CD-"+m.cdrRank*12+"%":"")+(m.hasteRank?" · Cast-"+m.hasteRank*18+"%":"");
+    if(m.school==="ice")return "❄ ICE AoE · Ice Lance "+v(0,m.fb)+" · Blizzard "+v(1,m.chain)+" · Frost Nova "+v(2,m.third)+gen;
+    if(m.school==="fire")return "🔥 FIRE AoE · Dragon Breath "+v(0,m.fb)+" · Meteor "+v(1,m.chain)+" · Little Dragon "+v(2,m.third)+gen;
+    if(m.school==="lightning")return "⚡ LIGHTNING AoE · Chain "+v(0,m.fb)+" · Beam "+v(1,m.chain)+" · Static "+v(2,m.third)+" (rolls 0..huge)"+gen;
     return "Choose a school first";}}
 ];
 function availableUpgrades(key){
@@ -593,11 +623,29 @@ function availableUpgrades(key){
    Ice = Ice Lance / Blizzard / Frost Nova (bosses freeze-immune).
    Lightning = Chain Lightning / Lightning Beam / Static Field,
    every hit rolling 0..huge. Vs bosses all of it deals 25%. */
+/* Every mage spell has a CAST TIME (Bram visibly channels, then the
+   spell fires) followed by a COOLDOWN. Cast+CD cycles run a little
+   shorter than the old instant-cast intervals, paying for the
+   one-spell-at-a-time cast queue — overall power is unchanged. What is
+   new is the wind-up you can watch, and the two generic passives:
+   Cooldown Mastery (-12% CD/rank) and Fast Casting (-18% cast/rank),
+   shared by all three schools. Bram casts ONE spell at a time;
+   big-cooldown spells take priority over the primary. */
+var MAGE_TIMING={
+  fire:[{cast:1.2,cd:1.5,name:"DRAGON BREATH"},{cast:1.4,cd:2.2,name:"METEOR"},{cast:1.6,cd:12.0,name:"LITTLE DRAGON"}],
+  ice:[{cast:0.9,cd:0.7,name:"ICE LANCE"},{cast:1.3,cd:5.0,name:"BLIZZARD"},{cast:1.4,cd:7.4,name:"FROST NOVA"}],
+  lightning:[{cast:0.8,cd:0.6,name:"CHAIN LIGHTNING"},{cast:1.2,cd:2.3,name:"LIGHTNING BEAM"},{cast:1.4,cd:12.5,name:"STATIC FIELD"}]
+};
+function mageTiming(slot){return MAGE_TIMING[S.mage.school][slot];}
+function mageCastTime(slot){return mageTiming(slot).cast*Math.pow(.82,S.mage.hasteRank);}
+function mageCooldown(slot){return mageTiming(slot).cd*Math.pow(.88,S.mage.cdrRank)*(hasRelic("hourglass")?.98:1);}
+function mageCycle(slot){return mageCastTime(slot)+mageCooldown(slot);}
+function deepFreezeRank(){return S.stacks.i_deepfreeze||0;}
 function chooseMageSchool(school){
   var m=S.mage;m.school=school;
-  if(school==="fire"){m.fb=72;m.fbInt=3.4;m.burn=16;m.chain=96;m.third=46;m.t=1;m.chainT=2.6;m.thirdT=10;}
-  else if(school==="ice"){m.fb=88;m.fbInt=2.1;m.frost=2;m.chain=64;m.third=72;m.chainT=2.4;m.thirdT=5;}
-  else{m.fb=104;m.fbInt=1.7;m.chain=96;m.third=30;m.chainT=2.2;m.thirdT=5;}
+  if(school==="fire"){m.fb=72;m.fbInt=1.5;m.burn=16;m.chain=96;m.third=46;m.t=1;m.chainT=2.6;m.thirdT=10;}
+  else if(school==="ice"){m.fb=88;m.fbInt=0.8;m.frost=2;m.chain=64;m.third=72;m.chainT=2.4;m.thirdT=5;}
+  else{m.fb=104;m.fbInt=0.6;m.chain=96;m.third=30;m.chainT=2.2;m.thirdT=5;}
   addFloat(KNIGHT_X,GROUND-210,
     school==="fire"?"🔥 FIRE MAGE!":(school==="ice"?"❄ ICE MAGE!":"⚡ LIGHTNING MAGE!"),
     school==="fire"?"#ffb37a":(school==="ice"?"#a5f3fc":"#ffe066"),20);
@@ -615,10 +663,10 @@ function lightningRoll(base){
 function showMageSchoolChoice(onDone){
   S.mode="levelup";
   $("levelTitle").textContent="CHOOSE A SCHOOL";
-  $("levelSub").textContent="Bram masters only one school.";
+  $("levelSub").textContent="Bram masters only one school. Every spell has a cast time.";
   var box=$("cards");box.innerHTML="";
   [{school:"fire",ic:"🔥",nm:"FIRE MAGE",ds:"AoE only, no normal attack. Pick cards to unlock Dragon Breath, Meteor, and a little red dragon spitting fireballs for 8s — each appears only when picked."},
-   {school:"ice",ic:"❄",nm:"ICE MAGE",ds:"AoE only, no normal attack. Pick cards to unlock Ice Lance (+125% vs frozen), Blizzard, and Frost Nova — each appears only when picked."},
+   {school:"ice",ic:"❄",nm:"ICE MAGE",ds:"AoE only, no normal attack. Pick cards to unlock Ice Lance (shatters frozen foes for +125%), Blizzard, and Frost Nova — each appears only when picked."},
    {school:"lightning",ic:"⚡",nm:"LIGHTNING MAGE",ds:"AoE only, no normal attack. Pick cards to unlock Chain Lightning, screen-wide Beam, and Static Field — each appears only when picked. Every hit rolls 0..huge."}
   ].forEach(function(c){
     var b=document.createElement("button");b.className="card mage";
@@ -663,7 +711,7 @@ function showSkillChoices(member){
     a_dmg:2.2,a_aimed:2,a_speed:1.5,
     f_breath:2.2,f_meteor:2,f_dragon:1.8,
     i_lance:2.2,i_blizzard:2,i_nova:1.8,
-    l_chain:2.2,l_beam:2,l_static:1.8};
+    l_chain:2.2,l_beam:2,l_static:1.8,m_cdr:1.3,m_haste:1.3};
   var pool=availableUpgrades(member.key).slice(),choices=[];
   while(choices.length<3&&pool.length){
     var total=0,i;for(i=0;i<pool.length;i++)total+=WEIGHT[pool[i].id]||1;
@@ -696,9 +744,70 @@ function showSkillChoices(member){
   box.appendChild(back);
 }
 function gainXP(amt){
+  if(hasRelic("coin"))amt*=1.025; /* Greed Coin relic */
   S.xp+=amt;
   while(S.xp>=S.xpNeed){S.xp-=S.xpNeed;S.level++;S.pendingLevels++;S.xpNeed=Math.round(S.xpNeed*1.175+4);}
   if(S.pendingLevels>0&&S.mode==="playing"){setTimeout(function(){if(S.mode==="playing"&&S.pendingLevels>0)showLevelUp();},350);}
+}
+
+/* ================= Boss treasure: relics =================
+   Every boss (except the Demon King — his fall leads straight to
+   the Princess and the palace) drops a small treasure chest: pick
+   ONE of three relics. Each relic is a tiny party-wide passive,
+   roughly half a skill rank, kept for the whole run, and each can
+   be owned only once — eight chests, twelve relics, so no two
+   runs carry quite the same set, and the pile stays small enough
+   not to move the balance the builds were tuned around. */
+var RELICS=[
+ {id:"heart",ic:"♥",nm:"Vitality Charm",ds:"Party Max HP +1.5%, healed by that much.",
+  fn:function(){["knight","priest","archer","mage"].forEach(function(m){
+    var c=S[m],add=Math.round(c.maxHp*.015);c.maxHp+=add;
+    if(m==="knight"?!c.dead:c.joined)c.hp=Math.min(c.maxHp,c.hp+add);});}},
+ {id:"prayer",ic:"✚",nm:"Healing Prayer",ds:"Aria's healing +2.5% (Heal, Prayer of Mending, Renew)."},
+ {id:"aegis",ic:"🛡",nm:"Aegis Sigil",ds:"The Knight takes 1.2% less damage from every hit."},
+ {id:"ward",ic:"◉",nm:"Guardian Ward",ds:"Companions behind the Knight take 2.5% less damage."},
+ {id:"shield",ic:"✦",nm:"Blessed Aegis",ds:"Aria's Power Word: Shield is 4% stronger."},
+ {id:"feather",ic:"➶",nm:"Eagle Feather",ds:"Sylva's crit chance +2%.",
+  fn:function(){S.archer.crit+=.02;}},
+ {id:"quiver",ic:"◎",nm:"Hunter's Quiver",ds:"Sylva's damage +1.5% (arrows, Aimed Shot, poison)."},
+ {id:"tome",ic:"✧",nm:"Arcane Tome",ds:"Bram's spell damage +1.5%."},
+ {id:"hourglass",ic:"◔",nm:"Arcane Hourglass",ds:"Bram's skill cooldowns -2%."},
+ {id:"coin",ic:"◍",nm:"Greed Coin",ds:"Experience gained +2.5%."},
+ {id:"plate",ic:"⬢",nm:"Dwarven Plate",ds:"Knight Armor +2. Armor reduces ALL damage.",
+  fn:function(){S.knight.armor+=2;}},
+ {id:"block",ic:"⬣",nm:"Tower Shield Boss",ds:"Knight block chance +1.5%. Blocked hits deal HALF damage.",
+  fn:function(){S.knight.block=Math.min(.435,S.knight.block+.015);}}
+];
+function hasRelic(id){return S.relics.indexOf(id)>=0;}
+function relicById(id){for(var i=0;i<RELICS.length;i++)if(RELICS[i].id===id)return RELICS[i];return null;}
+function showChest(onDone){
+  var pool=RELICS.filter(function(r){return !hasRelic(r.id);});
+  if(!pool.length){if(onDone)onDone();return;}
+  S.mode="chest";
+  $("levelTitle").textContent="🎁 TREASURE CHEST!";
+  $("levelSub").textContent="The boss dropped a relic — choose ONE. Small, but it lasts the whole run."+
+    (S.relics.length?"  Owned: "+S.relics.map(function(id){return relicById(id).ic;}).join(" "):"");
+  var choices=[];
+  while(choices.length<3&&pool.length)
+    choices.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+  var box=$("cards");box.innerHTML="";
+  choices.forEach(function(r){
+    var b=document.createElement("button");b.className="card relicCard";
+    b.innerHTML='<span class="ic">'+r.ic+'</span><span><span class="who">RELIC · WHOLE PARTY</span>'+
+      '<div class="nm">'+r.nm+'</div><div class="ds">'+r.ds+'</div></span>'+
+      '<span class="tag relic">RELIC</span>';
+    b.onclick=function(){
+      S.relics.push(r.id);if(r.fn)r.fn();
+      sfx.level();
+      addFloat(KNIGHT_X,GROUND-210,r.ic+" "+r.nm+"!","#ffd94d",19);
+      burst(KNIGHT_X-40,GROUND-120,"#ffd94d",26,170);
+      $("levelScreen").classList.remove("on");
+      updateHUD();
+      if(onDone)onDone();
+    };
+    box.appendChild(b);
+  });
+  $("levelScreen").classList.add("on");
 }
 
 /* ================= Combat ================= */
@@ -803,7 +912,7 @@ function damageEnemy(e,amt,opts){
     return;
   }
   /* Boss defensive windows. Physical = sword / arrows / poison;
-     magic = Bram's AoE, Smite, Holy Nova, burn. Invincible stops
+     magic = Bram's AoE and burn. Invincible stops
      everything; the Banshee alternates physical / magic immunity,
      so one damage dealer alone cannot finish her. The Dragon is
      immune to fire magic, the Yeti King to ice magic, and the
@@ -828,6 +937,9 @@ function damageEnemy(e,amt,opts){
       return;
     }
   }
+  /* relic damage: Hunter's Quiver (Sylva) / Arcane Tome (Bram) */
+  if(opts.hunter&&hasRelic("quiver"))amt*=1.015;
+  if(opts.aoe&&hasRelic("tome"))amt*=1.015;
   /* The numerical heart of the game: AoE skills deal 25% to bosses,
      SINGLE skills 125% — and Sylva's hunter damage deals only 25%
      to monsters. Bram (all AoE) clears crowds, Sylva (all SINGLE)
@@ -838,15 +950,17 @@ function damageEnemy(e,amt,opts){
   if(e.boss&&opts.knight)amt*=.27; /* tank sword: Sylva kills bosses */
   if(e.boss&&e.phase2)amt*=.5; /* SUPER DEMON: extra 50% damage reduction */
   if(e.markT>0)amt*=1+(S.archer.mark||0); /* Hunter's Mark */
-  /* Ice magic hits FROZEN small monsters for +125% (x2.25 total).
-     Bosses can never be frozen, so this never applies to them.
-     Deep Freeze adds its shatter bonus on top without breaking
-     the freeze early — the frozen window is the ice mage's payoff. */
+  /* Ice magic hits FROZEN small monsters (sealed in an ice block)
+     for +125% (x2.25 total). Bosses can never be frozen, so this
+     never applies to them. ICE LANCE is the shatter: it pierces
+     through the block, BREAKS it, and Deep Freeze ranks raise its
+     shatter damage further. An unfrozen monster just takes the
+     lance's normal damage. */
   if(!e.boss&&!e.mirrorHero&&e.freeze>0&&opts.school==="ice"){
-    amt*=2.25;
-    if(S.mage.shatter>0&&!opts.shatter)amt+=S.mage.shatter;
+    amt*=opts.lance?(2.25+.25*deepFreezeRank()):2.25;
+    if(opts.lance&&S.mage.shatter>0)amt+=S.mage.shatter;
     if(!e.frozenFloatT||e.frozenFloatT<=0){e.frozenFloatT=.9;
-      addFloat(e.x,e.y-168,"FROZEN +125%!","#a5f3fc",16);}
+      addFloat(e.x,e.y-168,opts.lance?"ICE SHATTERED +125%!":"FROZEN +125%!","#a5f3fc",16);}
   }
   if(e.boss&&e.reflectT>0&&!opts.noReflect){
     /* Thorn Armor reflect: NO CAP. 100% of ALL damage dealt to the
@@ -874,6 +988,9 @@ function damageEnemy(e,amt,opts){
     if(amt<=0)return;
   }
   var crit=opts.crit||false;
+  /* whole-run damage tally for the ending DPS (real HP removed,
+     overkill excluded) */
+  S.totalDamage+=Math.min(amt,Math.max(0,e.hp));
   e.hp-=amt;e.flash=.12;
   addFloat(e.x,e.y-(e.boss?230:118),Math.round(amt)+(crit?"!":""),crit?"#ffd94d":(opts.color||"#ffffff"),crit?21:15);
   burst(e.x-14,e.y-58,opts.pcolor||"#ffdf6b",crit?14:7,110);
@@ -944,7 +1061,7 @@ function autoBlock(en,spdMul){
    HALVES the hit (never zeroes it) — AoE always lands in full, so
    Blast Ward is the only answer to slams and boss skills. Every
    monster and boss attack can crit (20%, x1.6).
-   The Knight never heals himself: only Aria (and her Resurrection guard) can. */
+   The Knight never heals himself: only Aria can. */
 /* The party wipes ONLY when every hero is dead. The Knight falling
    is not the end: companions keep fighting, and Aria's Resurrection
    can raise him. Only a full wipe sends the party back to the
@@ -959,12 +1076,8 @@ function checkWipe(){
 }
 function knightFatalCheck(){
   var k=S.knight;
-  if(S.priest.joined&&S.priest.hp>0&&S.priest.guardianReady){
-    S.priest.guardianReady=false;k.hp=Math.round(k.maxHp*.55);
-    k.shield+=100;k.shieldExpT=Math.max(k.shieldExpT,12);
-    addFloat(KNIGHT_X,GROUND-210,"RESURRECTION GUARD!","#ffd1e8",20);
-    burst(KNIGHT_X,GROUND-90,"#ffd1e8",30,160);sfx.heal();return true;
-  }
+  /* No death-save guard: if Aria has Resurrection and has not used
+     it this zone, she raises him herself (see partyUpdate). */
   k.hp=0;k.dead=true;k.shield=0;
   addFloat(KNIGHT_X,GROUND-200,"KNIGHT DOWN!","#ff8a7a",20);
   burst(KNIGHT_X,GROUND-80,"#c9d8f5",26,160);sfx.die();
@@ -1001,7 +1114,7 @@ function hurtKnight(raw,attacker,type,opts){
      (Blast Ward and armor still cut it, Aria's shield absorbs it) */
   var vuln=opts.reflect?(1-def):
     (1+Math.min(1.85,Math.max(0,S.zoneIdx-2)*.20))*(1-def)*exposed;
-  var amt=Math.max(1,Math.round(raw*vuln-k.armor));
+  var amt=Math.max(1,Math.round(raw*vuln*(hasRelic("aegis")?.988:1)-k.armor)); /* Aegis Sigil relic */
   if(blocked){
     amt=Math.max(1,Math.round(amt*.5)); /* blocked = half, not zero */
     addFloat(KNIGHT_X+34,GROUND-186,"🛡 BLOCKED","#8ce0ff",15);sfx.block();
@@ -1067,6 +1180,7 @@ function hurtCompanion(key,amt,attacker){
   /* Bodyguard only protects while the Knight still stands */
   if(!S.knight.dead)amt=Math.round(amt*(1-(S.knight.bodyguard||0)));
   else amt=Math.round(amt*1.25); /* no tank standing: companions are exposed */
+  if(hasRelic("ward"))amt=Math.round(amt*.975); /* Guardian Ward relic */
   if(c.shield>0){ /* Aria's shield on this hero absorbs first */
     var absorbed=Math.min(c.shield,amt);c.shield-=absorbed;amt-=absorbed;
     addFloat(companionX(key),GROUND-176,"Shield -"+Math.round(absorbed),"#a5d8ff",12);
@@ -1195,7 +1309,28 @@ var RESCUE_DIALOGUE={
        L("OLD BRAM","Truth is, Knight... the Demon King was my student. My best one. What he became is partly my doing, and I mean to undo it."),
        L("OLD BRAM","One catch: I can master only ONE school now, I have no normal attack, and every spell I have is area damage. Fire burns, Ice freezes the small ones, Lightning rolls from nothing to enormous. Choose.")]
 };
-var ENDING=[
+/* The title the King bestows at the end, judged on the whole run:
+   overall DPS and total clear time together. The score folds both
+   in — DPS already rises as time falls, and the time term rewards
+   a swift rescue again — so a faster, harder-hitting run earns a
+   mightier title. Thresholds calibrated against simulated clears
+   of a balanced party, with room for reading the story. */
+var TITLE_TIERS=[
+ {min:1450,name:"LEGENDARY DRAGONSLAYER"},
+ {min:950,name:"CHAMPION OF THE REALM"},
+ {min:680,name:"KNIGHT OF THE REALM"},
+ {min:440,name:"VILLAGE KNIGHT"},
+ {min:0,name:"KNIGHT ERRANT"}
+];
+function knightTitle(timeSec,dps){
+  var score=dps*600/Math.max(1,timeSec);
+  for(var i=0;i<TITLE_TIERS.length;i++)
+    if(score>=TITLE_TIERS[i].min)return TITLE_TIERS[i].name;
+  return TITLE_TIERS[TITLE_TIERS.length-1].name;
+}
+function endingLines(){
+  var t=fmtTime(S.finalTime||S.runTime),dps=Math.round(S.finalDps||0);
+  return [
  L("PRINCESS LINA","You came for me... all of you. I hid the royal seal in my shoe the whole time. He never got what he wanted.","ending"),
  L("KNIGHT","Your father is waiting, Princess. Let's go home.","ending"),
  L("KING","Lina! My daughter! Knight — this kingdom owes you everything.","palace"),
@@ -1203,8 +1338,12 @@ var ENDING=[
  L("ARIA","The chapel bell will ring again. I will see to it myself.","palace"),
  L("SYLVA","And the forest already breathes easier. The corruption is lifting.","palace"),
  L("OLD BRAM","As for me... I will teach again. Carefully, this time.","palace"),
+ L("KING","Kneel, Knight. You crossed nine corrupted lands in "+t+", striking with the fury of "+dps+" damage every second. For that, I name you...","palace"),
+ L("KING","👑 "+(S.title||"VILLAGE KNIGHT")+"! Rise, and let the kingdom remember it.","palace"),
+ L("KNIGHT","I accept, Your Majesty. Wherever corruption rises, call — and we will come.","palace"),
  L("HIGH PRIEST","The Light chose well. Rest now, heroes. The story is complete.","palace")
-];
+  ];
+}
 /* The High Priest's small hint after a wipe: one fact about the
    boss (or monster) that killed the party — an immunity, a
    signature skill. Information only, never a strategy: what to
@@ -1586,7 +1725,7 @@ function bossSkill(e,sk){
    by MIRROR_DMG and the golem's enrage, so later mirrors hit much
    harder than the first. Mirror heroes are crystal: ice cannot
    freeze or slow them. */
-var MIRROR_DMG=.13;
+var MIRROR_DMG=.115; /* mirror Bram scales with the real Bram's buffed spells */
 /* Mirror HP is sized from the party's actual damage output, so the
    mirror fight lasts about 4-5 seconds for every school and build
    (lightning bursts mirrors down far faster than ice at equal HP).
@@ -1595,15 +1734,18 @@ var MIRROR_DMG=.13;
 function mirrorPartyDps(){
   var single=S.knight.atk/S.knight.atkInt+
     (S.archer.joined?S.archer.dmg*.25/S.archer.int*(1+S.archer.crit*.9)+
-      S.archer.aimed*.25/6:0)+
-    (S.priest.joined&&S.priest.smite?S.priest.smite/3.4:0);
+      S.archer.aimed*.25/6:0);
   var m=S.mage,aoe=0;
+  /* cast+CD cycles, one spell at a time (x0.92 for cast queueing) */
   if(m.joined&&m.school==="fire")
-    aoe=1.6*m.fb/m.fbInt+m.chain*.39+m.third*1.05+(m.burn||0)*.7;
+    aoe=(1.6*m.fb/mageCycle(0)+1.72*m.chain/mageCycle(1)+
+      m.third*1.05*16/mageCycle(2)+(m.burn||0)*.7)*.80;
   else if(m.joined&&m.school==="ice")
-    aoe=m.fb/m.fbInt+m.chain*.47+m.third/10.5;
+    /* mirrors cannot be frozen, so ice loses its control payoff */
+    aoe=(m.fb/mageCycle(0)+3.5*m.chain/mageCycle(1)+m.third/mageCycle(2))*.66;
   else if(m.joined&&m.school==="lightning")
-    aoe=1.1*m.fb/m.fbInt+m.chain*.35+m.third*1.2;
+    aoe=(1.1*m.fb/mageCycle(0)+1.41*m.chain/mageCycle(1)+
+      m.third*1.2*16/mageCycle(2))*.80;
   return aoe+single/4;
 }
 function spawnMirrorParty(boss){
@@ -1639,7 +1781,7 @@ function enterZone(first){
   S.enemyProjs=[];S.pending=[];S.groundZones=[];
   S.debuffs.stunT=S.debuffs.fearT=S.debuffs.webT=S.debuffs.freezeT=S.debuffs.wrapT=0;
   S.debuffs.partySlowT=S.debuffs.silenceT=S.debuffs.dotT=S.debuffs.partyDotT=0;
-  if(S.priest.resurrect>0)S.priest.guardianReady=true; /* the one revive skill refreshes its guard each zone */
+  S.priest.resurrectUsedZone=false; /* Resurrection: once per zone */
   /* between zones the fallen are carried back up at half HP —
      a wipe is the only thing that sends the party to the palace */
   if(S.knight.dead){S.knight.dead=false;S.knight.hp=Math.round(S.knight.maxHp*.5);}
@@ -1660,6 +1802,11 @@ function bossDefeated(e){
   burst(e.x,e.y-90,"#ffd94d",42,220);S.shake=10;sfx.boom();
   gainXP(e.xp);
   if(e.final){S.cleared=true;S.mode="won";
+    /* the run clock stops here: clear time, whole-run DPS and the
+       title the King will bestow are all judged on this moment */
+    S.finalTime=S.runTime;
+    S.finalDps=S.finalTime>0?S.totalDamage/S.finalTime:0;
+    S.title=knightTitle(S.finalTime,S.finalDps);
     if(S.knight.dead){S.knight.dead=false;S.knight.hp=Math.round(S.knight.maxHp*.5);}
     ["priest","archer","mage"].forEach(function(m){if(S[m].joined&&S[m].hp<=0)S[m].hp=Math.round(S[m].maxHp*.5);});
     setTimeout(victory,900);return;}
@@ -1679,6 +1826,9 @@ function bossDefeated(e){
   if(S.mage.joined&&mageUnlocked(2))S.mage.third+=20;
   if(S.priest.joined&&(S.stacks.p_heal||0)>0)S.priest.heal+=26;
   if(S.priest.joined&&(S.stacks.p_pom||0)>0)S.priest.pom+=48;
+  /* the boss drops a small treasure chest (see RELICS) */
+  addFloat(e.x,e.y-240,"🎁 TREASURE CHEST!","#ffd94d",21);
+  burst(e.x,e.y-120,"#ffd94d",30,190);
   var captive=e.captive;
   S.zoneIdx++;
   if(captive&&!S[captive].joined){
@@ -1692,14 +1842,15 @@ function bossDefeated(e){
     sfx.level();
     setTimeout(function(){
       playDialogue(RESCUE_DIALOGUE[captive],function(){
+        /* rescue first, then the chest, then the road onward */
         if(captive==="mage"&&!S.mage.school)
-          showMageSchoolChoice(function(){enterZone(false);});
-        else enterZone(false);
+          showMageSchoolChoice(function(){showChest(function(){enterZone(false);});});
+        else showChest(function(){enterZone(false);});
       });
     },650);
     S.mode="rescue";
   }else{
-    enterZone(false);S.spawnT=4.8; /* breathing room before next zone's monsters */
+    showChest(function(){enterZone(false);S.spawnT=4.8;}); /* breathing room before next zone's monsters */
   }
   updateHUD();
 }
@@ -1709,6 +1860,15 @@ function fmtTime(sec){
   return m+":"+(s<10?"0":"")+s;
 }
 function endStatsHTML(){
+  if(S.cleared){
+    return '<div class="stat"><div class="v">'+fmtTime(S.finalTime||S.runTime)+'</div><div class="k">CLEAR TIME</div></div>'+
+      '<div class="stat"><div class="v">'+Math.round(S.finalDps||0)+'</div><div class="k">OVERALL DPS</div></div>'+
+      '<div class="stat"><div class="v">'+S.kills+'</div><div class="k">KILLS</div></div>'+
+      '<div class="stat"><div class="v">'+S.level+'</div><div class="k">LEVEL</div></div>'+
+      '<div class="stat"><div class="v">'+S.bossKills+'</div><div class="k">BOSSES SLAIN</div></div>'+
+      '<div class="stat"><div class="v">'+S.relics.length+' / 8</div><div class="k">RELICS '+
+        S.relics.map(function(id){return relicById(id).ic;}).join(" ")+'</div></div>';
+  }
   var heroes=1+(S.priest.joined?1:0)+(S.archer.joined?1:0)+(S.mage.joined?1:0);
   return '<div class="stat"><div class="v">'+fmtTime(S.runTime)+'</div><div class="k">RUN TIME</div></div>'+
     '<div class="stat"><div class="v">'+(S.zoneIdx+1)+' / 9</div><div class="k">ZONE REACHED</div></div>'+
@@ -1734,10 +1894,12 @@ function gameOver(){
 function victory(){
   sfx.level();
   for(var i=0;i<5;i++)setTimeout(function(){burst(rnd(60,420),rnd(180,420),pick(["#ffd94d","#ff8ac2","#8ce0ff","#a7f3a0"]),26,200);},i*260);
-  playDialogue(ENDING,function(){
+  playDialogue(endingLines(),function(){
     S.mode="won";
     $("endTitle").textContent="🏆 THE END";
-    $("endText").textContent="Princess Lina is home, the Demon King is dead, and four heroes who rescued each other stand in the palace. Clear time "+fmtTime(S.runTime)+".";
+    $("endText").textContent="Princess Lina is home, the Demon King is dead, and four heroes who rescued each other stand in the palace.";
+    $("titleName").textContent=S.title||"VILLAGE KNIGHT";
+    $("titleBanner").classList.add("on");
     $("endStats").innerHTML=endStatsHTML();
     $("endScreen").classList.add("on");
   });
@@ -1747,7 +1909,7 @@ function startGame(skipIntro){
   S=newState();S.muted=muted;
   $("btnPause").innerHTML=PAUSE_ICON;
   $("btnPause").setAttribute("aria-label","Pause");
-  ["startScreen","endScreen","levelScreen"].forEach(function(id){$(id).classList.remove("on");});
+  ["startScreen","endScreen","levelScreen","titleBanner"].forEach(function(id){$(id).classList.remove("on");});
   $("dialogue").classList.remove("on");
   beep(523,.15,"triangle",.06);
   if(skipIntro){
@@ -1788,7 +1950,6 @@ function partyUpdate(dt){
   var k=S.knight,e=frontEnemy();
   var p=S.priest;
   updateLittleDragon(dt); /* before the control gate, on purpose */
-  if(p.resurrectT>0)p.resurrectT-=dt; /* cooldowns tick even while controlled */
   if(p.dispelT>0)p.dispelT-=dt;
   ["knight","priest","archer","mage"].forEach(function(m){
     var c=S[m];
@@ -1797,24 +1958,34 @@ function partyUpdate(dt){
   if(S.debuffs.partySlowT>0)dt*=.55; /* bog curse / crystallized */
   /* Priest — NO normal attack; only skills. She is the party's only
      source of healing and shields:
-       Resurrection: any fallen teammate except herself (Knight too).
+       Resurrection: ONCE per zone, any fallen teammate except
+         herself (Knight too), back at 80% HP inside a pillar of
+         light under a golden cross with angel wings (1.5s).
+         Lv2 adds a shield, Lv3 raises every fallen teammate.
        Heal (single): the living hero with the lowest HP %.
        Shield: the living hero with the lowest HP %.
-       Prayer of Mending / Divine Hymn / Holy Nova: ALL heroes. */
+       Prayer of Mending: ALL heroes. */
   if(p.joined&&p.hp>0&&S.debuffs.silenceT<=0){
-    if(p.resurrect>0&&p.resurrectT<=0){
-      var fallen=["knight","archer","mage"].filter(function(m){
-        return m==="knight"?S.knight.dead:(S[m].joined&&S[m].hp<=0);})[0];
-      if(fallen){
-        var c=S[fallen];
-        if(fallen==="knight")c.dead=false;
-        c.hp=Math.round(c.maxHp*(.55+.10*(p.resurrect-1)));
-        p.resurrectT=Math.max(16,34-6*(p.resurrect-1));
-        p.cast=.7;
-        addFloat(heroX(fallen),GROUND-190,"RESURRECTION!","#ffd1e8",19);
-        addFloat(heroX(fallen),GROUND-164,fallen.toUpperCase()+" RISES!","#fff3b0",14);
-        burst(heroX(fallen),GROUND-90,"#ffd1e8",34,170);
-        burst(heroX(fallen),GROUND-90,"#fff3b0",18,120);
+    if(p.resurrect>0&&!p.resurrectUsedZone){
+      var fallenList=["knight","archer","mage"].filter(function(m){
+        return m==="knight"?S.knight.dead:(S[m].joined&&S[m].hp<=0);});
+      if(fallenList.length){
+        p.resurrectUsedZone=true;
+        p.cast=.9;
+        var toRaise=p.resurrect>=3?fallenList:[fallenList[0]];
+        toRaise.forEach(function(fallen){
+          var c=S[fallen];
+          if(fallen==="knight")c.dead=false;
+          c.hp=Math.round(c.maxHp*.80);
+          c.flash=0;
+          if(p.resurrect>=2){c.shield=Math.max(c.shield,Math.round(c.maxHp*.20));
+            c.shieldExpT=Math.max(c.shieldExpT,10);}
+          addFx("resurrect",heroX(fallen),GROUND,{life:1.5,r:64});
+          addFloat(heroX(fallen),GROUND-232,"RESURRECTION!","#ffd94d",19);
+          addFloat(heroX(fallen),GROUND-206,fallen.toUpperCase()+" RISES — 80% HP!","#fff3b0",14);
+          burst(heroX(fallen),GROUND-90,"#ffd94d",30,170);
+          burst(heroX(fallen),GROUND-120,"#ffffff",18,120);
+        });
         sfx.level();
       }
     }
@@ -1822,30 +1993,20 @@ function partyUpdate(dt){
     if(p.healT<=0){p.healT=p.healInt;
       var healTgt=lowestHero();
       if(healTgt&&S[healTgt].hp<S[healTgt].maxHp*.97){
-        p.cast=.45;healHero(healTgt,p.heal,true);sfx.heal();
+        p.cast=.45;healHero(healTgt,p.heal*(hasRelic("prayer")?1.025:1),true);sfx.heal();
         burst(heroX(healTgt),GROUND-110,"#ffd1e8",8,60);}}
     if(p.shieldAmt>0){p.shieldT-=dt;
       if(p.shieldT<=0){p.shieldT=8;
         var shieldTgt=lowestHero();
-        if(shieldTgt&&S[shieldTgt].shield<p.shieldAmt){
-          S[shieldTgt].shield=p.shieldAmt;
+        var shieldVal=p.shieldAmt*(hasRelic("shield")?1.04:1); /* Blessed Aegis relic */
+        if(shieldTgt&&S[shieldTgt].shield<shieldVal){
+          S[shieldTgt].shield=shieldVal;
           S[shieldTgt].shieldExpT=10;p.cast=.4;
           addFloat(heroX(shieldTgt),GROUND-185,"Power Word: Shield","#a5d8ff",13);}}}
-    if(p.renew>0&&!k.dead)healKnight(p.renew*dt,false);
+    if(p.renew>0&&!k.dead)healKnight(p.renew*(hasRelic("prayer")?1.025:1)*dt,false);
     if(p.pom>0){p.pomT-=dt;if(p.pomT<=0){p.pomT=6;p.cast=.4;
-      healAllHeroes(p.pom,true);
+      healAllHeroes(p.pom*(hasRelic("prayer")?1.025:1),true);
       addFloat(companionX("priest"),GROUND-160,"Prayer of Mending","#ffd1e8",13);}}
-    if(p.nova>0){p.novaT-=dt;if(p.novaT<=0&&S.enemies.length){p.novaT=9;p.cast=.5;
-      burst(KNIGHT_X+40,GROUND-80,"#fff3b0",26,190);sfx.heal();
-      healAllHeroes(p.nova*.6,true);
-      S.enemies.slice().forEach(function(en){damageEnemy(en,p.nova,{aoe:true,magic:true,color:"#fff3b0",pcolor:"#fff3b0"});});}}
-    if(p.smite>0){p.smiteT-=dt;
-      var smiteTgt=bossTarget();
-      if(p.smiteT<=0&&smiteTgt){p.smiteT=3.4;p.cast=.4;
-      S.projs.push({kind:"smite",x:companionX("priest")+16,y:GROUND-118,tx:smiteTgt.x,ty:smiteTgt.y-70,t:0,dur:.32,dmg:p.smite,target:smiteTgt});}}
-    if(p.hymn>0){p.hymnT-=dt;if(p.hymnT<=0){p.hymnT=18;p.cast=.6;
-      healAllHeroes(p.hymn,true);
-      addFloat(companionX("priest"),GROUND-170,"♪ Divine Hymn","#ffd1e8",15);sfx.heal();}}
   }
   /* Thorn Armor is up: the heroes are not stupid — they HOLD their
      big cooldown skills (Aimed Shot, Bram's spells) until the
@@ -1878,21 +2039,28 @@ function partyUpdate(dt){
         beep(1300,.12,"sine",.035,-700);
       }}
   }
-  /* Mage — AoE only, no normal attack, THREE active skills.
+  /* Mage — AoE only, no normal attack, THREE active skills, each
+     with a CAST TIME then a COOLDOWN (see MAGE_TIMING). Bram casts
+     one spell at a time — watch the cast bar over his hat — and
+     big-cooldown spells go first. While Thorn Armor is up (or
+     about to be) he holds the cast instead of nuking the Knight
+     through the reflect. Party control pauses the cast.
      Fire: Dragon Breath (2s fire pillar) / Meteor (impact +
      burning ground) / Little Red Dragon (8s flying summon).
-     Ice: Ice Lance (pierces everyone, +125% vs frozen) / Blizzard
-     (sustained snowfall, freeze chance) / Frost Nova (freezes all
-     small foes). Lightning: Chain Lightning (jumps foe to foe) /
-     Lightning Beam (whole screen) / Static Field (higher rolls).
+     Ice: Ice Lance (pointed cone, pierces everyone, shatters
+     frozen foes) / Blizzard (tall wide snowfall, freeze chance) /
+     Frost Nova (freezes all small foes in ice).
+     Lightning: Chain Lightning (jumps foe to foe) / Lightning
+     Beam (whole screen) / Static Field (higher rolls).
      Vs bosses everything deals 25%: Bram clears crowds. */
   var m=S.mage;
+  if(m.joined&&m.hp<=0)m.casting=-1; /* death interrupts the cast */
   if(m.joined&&m.hp>0&&m.school&&!mirrorWallUp()){
-    var ice=m.school==="ice",bolt=m.school==="lightning";
     var mageX=companionX("mage");
-    /* ---- active channels / summons / auras ---- */
+    /* ---- active channels / summons / auras (these persist while
+       Bram casts his next spell) ---- */
     if(m.breathT>0){ /* Dragon Breath: thick fire pillar, 2s */
-      m.breathT-=dt;m.breathTick-=dt;m.cast=.3;
+      m.breathT-=dt;m.breathTick-=dt;
       if(Math.random()<.9)emberBurst(mageX+60+rnd(0,220),GROUND-96+rnd(-24,24),3,120);
       if(m.breathTick<=0){m.breathTick=.4;
         S.enemies.slice().forEach(function(en){
@@ -1900,17 +2068,19 @@ function partyUpdate(dt){
           if(!en.dead&&m.burn>0&&en.immuneSchool!=="fire"){en.burn=m.burn;en.burnT=3.5;}
         });}
     }
-    if(m.blizzardT>0){ /* Blizzard: sustained snowfall */
-      m.blizzardT-=dt;m.blizzardTick-=dt;m.cast=.3;
-      if(Math.random()<.9)snowBurst(KNIGHT_X+150+rnd(-90,130),GROUND-170,3,50);
+    if(m.blizzardT>0){ /* Blizzard: tall, wide snowfall, 4s */
+      m.blizzardT-=dt;m.blizzardTick-=dt;
+      if(Math.random()<.95)snowBurst(KNIGHT_X+106+rnd(-150,170),GROUND-230,4,50);
       if(m.blizzardTick<=0){m.blizzardTick=.5;
         S.enemies.slice().forEach(function(en){
           damageEnemy(en,m.chain*.5,{aoe:true,school:"ice",color:"#a5f3fc",pcolor:"#a5f3fc"});
           if(!en.dead&&!en.boss&&!en.mirrorHero){
             en.slow=Math.max(en.slow||0,Math.min(.5,.14+.08*m.frost));en.slowT=1.6;
-            if(Math.random()<.09+.035*m.frost&&en.freeze<=0){
-              en.freeze=Math.max(en.freeze,1.3);
-              addFloat(en.x,en.y-160,"❄ FROZEN!","#a5f3fc",16);
+            /* Deep Freeze: freeze more often, for longer */
+            var fzChance=.10+.05*deepFreezeRank();
+            if(Math.random()<fzChance&&en.freeze<=0){
+              en.freeze=1.4+.35*deepFreezeRank();en.iceBlock=true;
+              addFloat(en.x,en.y-160,"❄ FROZEN IN ICE!","#a5f3fc",16);
               iceExplosion(en.x,en.y-64,false);
             }
           }
@@ -1927,97 +2097,117 @@ function partyUpdate(dt){
           damageEnemy(en,sroll,{aoe:true,school:"lightning",color:"#ffe066",pcolor:"#ffe066"});
         });}
     }
-    /* ---- primary skill (held while thorns are up, see above) ---- */
+    /* ---- cooldowns tick (also while casting another spell) ---- */
     m.t-=dt;
-    if(mageUnlocked(0)&&m.t<=0&&e&&e.x<W+40&&!thornsUp){
-      m.cast=.45;
-      addFx(ice?"castice":(bolt?"castbolt":"castfire"),mageX+29,GROUND-132,{life:.4,r:32});
-      if(ice){ /* ICE LANCE: thick ice hammer pierces everyone */
-        m.t=m.fbInt;beep(1150,.16,"sine",.04,-600);
-        addFloat(mageX,GROUND-190,"🔨 ICE LANCE!","#a5f3fc",17);
-        addFx("icelance",mageX+30,GROUND-96,{life:.55,r:60});
-        S.pending.push({t:.16,type:"lance",dmg:m.fb});
-      }else if(bolt){ /* CHAIN LIGHTNING: jumps foe to foe, in order */
-        m.t=m.fbInt;beep(1600,.16,"sawtooth",.035,-1100);
-        var targets=sortedEnemies().slice(0,5);
-        var px=mageX+29,py=GROUND-132;
-        targets.forEach(function(en,ci){
-          S.pending.push({t:ci*.13,type:"chainstrike",target:en,
-            dmg:m.fb*Math.pow(.84,ci),fromX:px,fromY:py});
-          px=en.x;py=en.y-70;
-        });
-      }else{ /* DRAGON BREATH: 2s horizontal fire pillar */
-        m.t=m.fbInt;sfx.fire();
-        addFloat(mageX,GROUND-196,"🐉 DRAGON BREATH!","#ffb37a",18);
-        m.breathT=2;m.breathTick=0;
-        addFx("breathpillar",mageX+30,GROUND-96,{life:2,r:70});
+    if(mageUnlocked(1))m.chainT-=dt;
+    if(mageUnlocked(2))m.thirdT-=dt;
+    /* ---- casting: one spell at a time ---- */
+    if(m.casting>=0){
+      if(!thornsUp){ /* thorns: hold the spell, do not release it */
+        m.castT-=dt;m.cast=Math.max(m.castT,0);
+        if(m.castT<=0){var slot=m.casting;m.casting=-1;fireMageSkill(slot);}
+      }
+    }else if(!thornsUp&&S.enemies.some(function(en){return !en.dead&&en.x<W+60;})){
+      var timers=[m.t,m.chainT,m.thirdT];
+      var order=[2,1,0]; /* big cooldowns first, primary fills in */
+      for(var oi=0;oi<3;oi++){
+        var sl=order[oi];
+        if(mageUnlocked(sl)&&timers[sl]<=0){
+          m.casting=sl;m.castDur=mageCastTime(sl);m.castT=m.castDur;m.cast=m.castDur;
+          addFx(m.school==="ice"?"castice":(m.school==="lightning"?"castbolt":"castfire"),
+            mageX+29,GROUND-132,{life:Math.min(m.castDur,.9),r:34});
+          break;
+        }
       }
     }
-    /* ---- secondary skill ---- */
-    if(mageUnlocked(1)){m.chainT-=dt;
-      if(m.chainT<=0&&S.enemies.length&&!thornsUp){
-        m.cast=.45;
-        addFx(ice?"castice":(bolt?"castbolt":"castfire"),mageX+29,GROUND-132,{life:.5,r:42});
-        if(ice){ /* BLIZZARD: snowfall zone for 3.5s */
-          m.chainT=7.5;beep(900,.3,"sine",.04,-350);
-          addFloat(mageX,GROUND-196,"🌨 BLIZZARD!","#a5f3fc",18);
-          m.blizzardT=3.5;m.blizzardTick=0;
-          addFx("blizzard",KNIGHT_X+150,GROUND,{life:3.5,r:190});
-        }else if(bolt){ /* LIGHTNING BEAM: thick beam, whole screen */
-          m.chainT=4.2;beep(1500,.32,"sawtooth",.05,-1000);
-          S.shake=Math.max(S.shake,6);
-          addFloat(mageX,GROUND-196,"🌩 LIGHTNING BEAM!","#ffe066",18);
-          addFx("beam",mageX+30,GROUND-92,{life:.55,r:70});
-          S.enemies.slice().forEach(function(en){
-            var broll=lightningRoll(m.chain);
-            if(broll<m.chain*.06)addFloat(en.x,en.y-170,"0 fizzle","#cbb98e",14);
-            damageEnemy(en,broll,{aoe:true,school:"lightning",color:"#ffe066",
-              pcolor:"#ffe066",crit:broll>m.chain*1.8});
-          });
-        }else{ /* METEOR: giant rock + burning ground */
-          m.chainT=4.4;sfx.boom();
-          addFloat(mageX,GROUND-196,"☄ METEOR!","#ffb37a",18);
-          var mx2=e?e.x:KNIGHT_X+140;
-          addFx("bigmeteor",mx2,GROUND-30,{life:.7,r:104});
-          S.pending.push({t:.55,type:"meteor",x:mx2,dmg:m.chain});
+  }
+}
+/* A cast finished: the spell fires and its cooldown starts. */
+function fireMageSkill(slot){
+  var m=S.mage,mageX=companionX("mage");
+  var ice=m.school==="ice",bolt=m.school==="lightning";
+  m.cast=.35;
+  if(slot===0)m.t=mageCooldown(0);
+  else if(slot===1)m.chainT=mageCooldown(1);
+  else m.thirdT=mageCooldown(2);
+  if(slot===0){
+    if(ice){ /* ICE LANCE: pointed cone, horizontal, pierces all */
+      beep(1150,.16,"sine",.04,-600);
+      addFloat(mageX,GROUND-190,"▶ ICE LANCE!","#a5f3fc",17);
+      addFx("icelance",mageX+30,GROUND-96,{life:.55,r:60});
+      S.pending.push({t:.16,type:"lance",dmg:m.fb});
+    }else if(bolt){ /* CHAIN LIGHTNING: jumps foe to foe, in order */
+      beep(1600,.16,"sawtooth",.035,-1100);
+      var targets=sortedEnemies().slice(0,5);
+      var px=mageX+29,py=GROUND-132;
+      targets.forEach(function(en,ci){
+        S.pending.push({t:ci*.13,type:"chainstrike",target:en,
+          dmg:m.fb*Math.pow(.84,ci),fromX:px,fromY:py});
+        px=en.x;py=en.y-70;
+      });
+    }else{ /* DRAGON BREATH: 2s horizontal fire pillar */
+      sfx.fire();
+      addFloat(mageX,GROUND-196,"🐉 DRAGON BREATH!","#ffb37a",18);
+      m.breathT=2;m.breathTick=0;
+      addFx("breathpillar",mageX+30,GROUND-96,{life:2,r:70});
+    }
+  }else if(slot===1){
+    if(ice){ /* BLIZZARD: tall, wide snowfall zone for 4s */
+      beep(900,.3,"sine",.04,-350);
+      addFloat(mageX,GROUND-196,"🌨 BLIZZARD!","#a5f3fc",18);
+      m.blizzardT=4.0;m.blizzardTick=0;
+      addFx("blizzard",KNIGHT_X+106,GROUND,{life:4.0,r:235});
+    }else if(bolt){ /* LIGHTNING BEAM: thick beam, whole screen */
+      beep(1500,.32,"sawtooth",.05,-1000);
+      S.shake=Math.max(S.shake,6);
+      addFloat(mageX,GROUND-196,"🌩 LIGHTNING BEAM!","#ffe066",18);
+      addFx("beam",mageX+30,GROUND-92,{life:.55,r:70});
+      S.enemies.slice().forEach(function(en){
+        var broll=lightningRoll(m.chain);
+        if(broll<m.chain*.06)addFloat(en.x,en.y-170,"0 fizzle","#cbb98e",14);
+        damageEnemy(en,broll,{aoe:true,school:"lightning",color:"#ffe066",
+          pcolor:"#ffe066",crit:broll>m.chain*1.8});
+      });
+    }else{ /* METEOR: giant rock + burning ground */
+      sfx.boom();
+      addFloat(mageX,GROUND-196,"☄ METEOR!","#ffb37a",18);
+      var fe=frontEnemy(),mx2=fe?fe.x:KNIGHT_X+140;
+      addFx("bigmeteor",mx2,GROUND-30,{life:.7,r:104});
+      S.pending.push({t:.55,type:"meteor",x:mx2,dmg:m.chain});
+    }
+  }else{
+    if(ice){ /* FROST NOVA: freeze ALL small foes in ice */
+      beep(1050,.3,"sine",.045,-500);
+      S.shake=Math.max(S.shake,5);
+      addFloat(mageX,GROUND-196,"❄ FROST NOVA!","#a5f3fc",19);
+      addFx("ringice",KNIGHT_X+120,GROUND+6,{life:.7,r:220});
+      S.enemies.slice().forEach(function(en){
+        iceExplosion(en.x,en.y-64,false);
+        damageEnemy(en,m.third,{aoe:true,school:"ice",color:"#a5f3fc",pcolor:"#a5f3fc"});
+        if(!en.dead){
+          if(en.boss||en.mirrorHero){
+            if(!en.immuneT||en.immuneT<=0){en.immuneT=2.5;
+              addFloat(en.x,en.y-250,"FREEZE IMMUNE","#a5f3fc",13);}
+          }else{
+            en.freeze=Math.max(en.freeze,1.9+.3*deepFreezeRank());
+            en.iceBlock=true;
+            addFloat(en.x,en.y-168,"❄ FROZEN IN ICE!","#a5f3fc",16);
+          }
         }
-      }}
-    /* ---- third skill ---- */
-    if(mageUnlocked(2)){m.thirdT-=dt;
-      if(m.thirdT<=0&&S.enemies.length&&!thornsUp){
-        m.cast=.5;
-        if(ice){ /* FROST NOVA: freeze ALL small foes */
-          m.thirdT=10.5;beep(1050,.3,"sine",.045,-500);
-          S.shake=Math.max(S.shake,5);
-          addFloat(mageX,GROUND-196,"❄ FROST NOVA!","#a5f3fc",19);
-          addFx("ringice",KNIGHT_X+120,GROUND+6,{life:.7,r:220});
-          S.enemies.slice().forEach(function(en){
-            iceExplosion(en.x,en.y-64,false);
-            damageEnemy(en,m.third,{aoe:true,school:"ice",color:"#a5f3fc",pcolor:"#a5f3fc"});
-            if(!en.dead){
-              if(en.boss||en.mirrorHero){
-                if(!en.immuneT||en.immuneT<=0){en.immuneT=2.5;
-                  addFloat(en.x,en.y-250,"FREEZE IMMUNE","#a5f3fc",13);}
-              }else{
-                en.freeze=Math.max(en.freeze,1.7+.25*(m.frost-2));
-                addFloat(en.x,en.y-168,"❄ FROZEN!","#a5f3fc",16);
-              }
-            }
-          });
-        }else if(bolt){ /* STATIC FIELD: electric ring, higher rolls */
-          m.thirdT=16;beep(1400,.3,"sawtooth",.04,-800);
-          addFloat(mageX,GROUND-196,"≋ STATIC FIELD!","#ffe066",18);
-          addFloat(mageX,GROUND-170,"ROLLS RUN HIGH!","#fff3b0",13);
-          m.staticT=8;m.staticTick=.4;
-          burst(mageX,GROUND-30,"#ffe066",30,170);
-        }else{ /* SUMMON LITTLE RED DRAGON, 8s above Bram's head */
-          m.thirdT=16;sfx.fire();
-          addFloat(mageX,GROUND-282,"🐉 LITTLE RED DRAGON!","#ffb37a",18);
-          m.dragonT=8;m.dragonBallT=.25;
-          addFx("portal",mageX+8,GROUND-238,{life:.8,r:66,color:"#ff8a3d"});
-          emberBurst(mageX+8,GROUND-238,26,160);
-        }
-      }}
+      });
+    }else if(bolt){ /* STATIC FIELD: electric ring, higher rolls */
+      beep(1400,.3,"sawtooth",.04,-800);
+      addFloat(mageX,GROUND-196,"≋ STATIC FIELD!","#ffe066",18);
+      addFloat(mageX,GROUND-170,"ROLLS RUN HIGH!","#fff3b0",13);
+      m.staticT=8;m.staticTick=.4;
+      burst(mageX,GROUND-30,"#ffe066",30,170);
+    }else{ /* SUMMON LITTLE RED DRAGON, 8s above Bram's head */
+      sfx.fire();
+      addFloat(mageX,GROUND-282,"🐉 LITTLE RED DRAGON!","#ffb37a",18);
+      m.dragonT=8;m.dragonBallT=.25;
+      addFx("portal",mageX+8,GROUND-238,{life:.8,r:66,color:"#ff8a3d"});
+      emberBurst(mageX+8,GROUND-238,26,160);
+    }
   }
 }
 /* Ice control: slow + freeze chance on SMALL monsters only.
@@ -2033,7 +2223,7 @@ function applyChill(en,chanceScale){
   en.slowT=2.8;
   var chance=(.04+.055*S.mage.frost)*(chanceScale||1);
   if(Math.random()<chance){
-    en.freeze=Math.max(en.freeze,1.15);
+    en.freeze=Math.max(en.freeze,1.15);en.iceBlock=true;
     addFloat(en.x,en.y-152,"❄ FROZEN!","#a5f3fc",18);
     iceExplosion(en.x,en.y-64,false);
   }else{
@@ -2123,9 +2313,6 @@ function projUpdate(dt){
           crit:roll>pr.dmg*1.8});
         if(!en.dead)applyStatic(en);
       });
-    }else if(pr.kind==="smite"){
-      burst(pr.tx,pr.ty,"#fff3b0",14,120);
-      if(tgt&&!tgt.dead)damageEnemy(tgt,pr.dmg,{single:true,magic:true,color:"#fff3b0",pcolor:"#fff3b0"});
     }
   }
 }
@@ -2181,7 +2368,7 @@ function update(dt){
         color:pick(["#cbb98e","#9a8a72","#6e6252"]),size:rnd(2.5,5),grav:.35});
     }}
   /* the run clock counts the whole journey: dialogue + level choices too */
-  if(!S.paused&&["playing","story","levelup","rescue","won"].indexOf(S.mode)>=0)S.runTime+=dt;
+  if(!S.paused&&["playing","story","levelup","rescue","chest","won"].indexOf(S.mode)>=0)S.runTime+=dt;
   if(S.mode!=="playing"||S.paused)return;
 
   var k=S.knight,z=zone();
@@ -2358,10 +2545,7 @@ function update(dt){
             hurt.hp=Math.min(hurt.maxHp,hurt.hp+mheal);
             addFloat(hurt.x,GROUND-190,"+"+mheal,"#ffd1e8",15);
             burst(hurt.x,GROUND-100,"#ffd1e8",12,90);}}
-        if(en.mAtkT<=0){en.mAtkT=3.4;
-          S.enemyProjs.push({x:en.x-20,y:GROUND-118,tx:KNIGHT_X+18,ty:GROUND-92,
-            t:0,dur:.4,dmg:Math.max(4,(S.priest.smite||60)*MIRROR_DMG)*mirrorRamp,
-            magic:false,color:"#fff3b0",attacker:en,kind:"boss",projKind:"orb"});}
+        /* mirror Aria only heals, like the real one — no attack */
       }else if(en.mirrorHero==="archer"){
         if(en.mAtkT<=0){en.mAtkT=S.archer.int;en.state="windup";
           S.enemyProjs.push({x:en.x-20,y:GROUND-112,tx:KNIGHT_X+18,ty:GROUND-92,
@@ -2374,7 +2558,7 @@ function update(dt){
             t:0,dur:.34,dmg:S.archer.aimed*MIRROR_DMG*mirrorRamp*rnd(.95,1.1),
             magic:false,color:"#ffd94d",attacker:en,kind:"boss",projKind:"mirrorarrow"});}
       }else if(en.mirrorHero==="mage"){
-        if(en.mAtkT<=0&&mageUnlocked(0)){en.mAtkT=S.mage.fbInt;en.state="windup";
+        if(en.mAtkT<=0&&mageUnlocked(0)){en.mAtkT=mageCycle(0);en.state="windup";
           var mcol=S.mage.school==="ice"?"#a5f3fc":
             (S.mage.school==="lightning"?"#ffe066":"#ff8a3d");
           addFx(S.mage.school==="ice"?"iceboom":"boom",KNIGHT_X-40,GROUND-80,{life:.5,r:74});
@@ -2384,7 +2568,7 @@ function update(dt){
           ["priest","archer","mage"].forEach(function(m){
             hurtCompanion(m,Math.round(S.mage.fb*MIRROR_DMG*mirrorRamp*.5),en);});}
         en.mChainT-=dt*spdMul;
-        if(en.mChainT<=0&&mageUnlocked(1)){en.mChainT=3.6;
+        if(en.mChainT<=0&&mageUnlocked(1)){en.mChainT=mageCycle(1);
           addFloat(en.x,GROUND-200,"MIRROR AoE!","#c4a6ff",15);
           addFx("boom",KNIGHT_X-50,GROUND-80,{life:.55,r:88});
           hurtKnight(S.mage.chain*MIRROR_DMG*mirrorRamp,en,"aoe",{noCrit:true,splash:true});
@@ -2591,10 +2775,18 @@ function update(dt){
     if(pd.t>0)continue;
     S.pending.splice(pdi,1);
     if(pd.type==="lance"){
+      /* the cone pierces everyone; frozen foes' ice blocks shatter
+         for bonus damage, unfrozen foes take normal damage */
       S.shake=Math.max(S.shake,4);
       S.enemies.slice().forEach(function(en){
+        var wasFrozen=en.freeze>0&&!en.boss&&!en.mirrorHero;
         burst(en.x-16,en.y-80,"#a5f3fc",10,140);
-        damageEnemy(en,pd.dmg,{aoe:true,school:"ice",color:"#a5f3fc",pcolor:"#a5f3fc"});
+        damageEnemy(en,pd.dmg,{aoe:true,school:"ice",lance:true,color:"#a5f3fc",pcolor:"#a5f3fc"});
+        if(wasFrozen){
+          en.freeze=0;en.iceBlock=false;
+          iceExplosion(en.x,en.y-64,false);
+          snowBurst(en.x,en.y-80,16,130);
+        }
       });
     }else if(pd.type==="chainstrike"){
       var ct=pd.target;
@@ -2643,6 +2835,10 @@ function update(dt){
 /* ================= HUD ================= */
 function updateHUD(){
   var k=S.knight,z=zone();
+  var rr=$("relicRow");
+  if(S.relics.length){rr.classList.add("on");
+    rr.textContent="🎁 "+S.relics.map(function(id){return relicById(id).ic;}).join(" ");}
+  else rr.classList.remove("on");
   $("lvTxt").textContent=S.level;
   $("zonePill").textContent=(S.zoneIdx+1)+"/9 "+z.name+
     (S.boss?"":" · "+Math.min(S.killsInZone,z.need)+"/"+z.need);
@@ -3265,8 +3461,12 @@ function drawMage(x){
   ctx.save();ctx.translate(x-19,y-52);ctx.rotate(.18);
   B(-8,-11,17,23,"#7c2d12");R(-5,-8,11,17,"#e2d4b4");R(-5,-4,11,2,"#c9a35c");R(-5,1,11,2,"#c9a35c");
   ctx.restore();
-  /* sleeve + hand to staff — arm lifts as he casts */
-  var castLift=m.cast>0?Math.sin(clamp(m.cast/.5,0,1)*Math.PI):0;
+  /* sleeve + hand to staff — arm rises through the cast time and
+     stays raised, trembling with power, until the spell fires */
+  var castProg=m.casting>=0&&m.castDur>0?clamp(1-m.castT/m.castDur,0,1):0;
+  var castLift=m.casting>=0?
+    clamp(castProg*1.8,0,1)*(.88+.12*Math.sin(S.time*10)):
+    (m.cast>0?Math.sin(clamp(m.cast/.35,0,1)*Math.PI):0);
   var lsx=13*castLift,lsy=-26*castLift;
   POLY([x+10,y-90,x+26+lsx,y-76+lsy,x+29+lsx,y-54+lsy,x+13,y-60],"#4b2a6e");
   DISC(x+27+lsx,y-64+lsy,5.4,"#ffd9b3");
@@ -3291,7 +3491,7 @@ function drawMage(x){
     R(x+st[0]-3.6,y+st[1]-1.2,7.2,2.4,"#ffe9a8",null);
   });
   /* staff orb: flame for Fire school, ice crystal for Ice school */
-  var cast=m.cast>0,fl=Math.sin(S.time*11)*3,ice=m.school==="ice",bolt=m.school==="lightning";
+  var cast=m.casting>=0||m.cast>0,fl=Math.sin(S.time*11)*3,ice=m.school==="ice",bolt=m.school==="lightning";
   ctx.save();
   ctx.translate(x+27+lsx,y-64+lsy);ctx.rotate(-.45*castLift);ctx.translate(-(x+27),-(y-64));
   LINE(x+29,y-4,x+29,y-122,5.5,"#4a3520");
@@ -3335,6 +3535,19 @@ function drawMage(x){
   ctx.restore();
   if(m.flash>0)FLASH(x-28,y-200,82,200);
   ctx.restore();
+  /* cast bar over the hat: spell name + filling bar, so the wind-up
+     (and Fast Casting shortening it) reads at a glance */
+  if(m.casting>=0&&m.hp>0){
+    var cbw=78,cbx=x-cbw/2,cby=GROUND-226;
+    var ccol=m.school==="ice"?"#67e8f9":(m.school==="lightning"?"#ffe066":"#ffb37a");
+    ctx.font="900 11px system-ui";ctx.textAlign="center";
+    ctx.strokeStyle="rgba(10,6,8,.9)";ctx.lineWidth=3.4;
+    var cname=mageTiming(m.casting).name;
+    ctx.strokeText(cname,x,cby-5);ctx.fillStyle=ccol;ctx.fillText(cname,x,cby-5);
+    R(cbx-2,cby-2,cbw+4,10,"rgba(10,16,34,.78)");
+    R(cbx,cby,cbw*castProg,6,ccol);
+    R(cbx,cby,cbw*castProg,2.4,"#ffffff");
+  }
   if(m.hp<=0)addZzz(x,y);
 }
 function addZzz(x,y){
@@ -4487,17 +4700,29 @@ function drawEnemy(e){
   /* status tints */
   if(e.flash>0)R(x-wideW*s/2,y-(topH+16)*s,wideW*s,(topH+16)*s,"rgba(255,255,255,.36)");
   if(e.freeze>0){
-    /* solid ice block with cracks — frozen at a glance */
-    var iw2=wideW*s*.72,ih2=(topH+16)*s;
-    POLY([x-iw2/2,y,x-iw2/2+8*s,y-ih2,x+iw2/2-10*s,y-ih2-8*s,x+iw2/2,y],
-      "rgba(140,220,255,.42)","rgba(224,242,254,.9)",3);
-    POLY([x-iw2/2+8*s,y-ih2,x-iw2*.08,y-ih2-4*s,x-iw2*.2,y],
-      "rgba(255,255,255,.30)",null);
-    LINE(x-iw2*.28,y-ih2*.92,x-iw2*.05,y-ih2*.55,2.4,"rgba(255,255,255,.85)");
-    LINE(x-iw2*.05,y-ih2*.55,x+iw2*.22,y-ih2*.68,2,"rgba(255,255,255,.7)");
-    LINE(x+iw2*.3,y-ih2*.9,x+iw2*.12,y-ih2*.4,2.2,"rgba(255,255,255,.8)");
+    /* sealed inside a solid block of ice — the monster is visible
+       through it, stopped dead, until the block melts or an Ice
+       Lance shatters it */
+    var iw2=wideW*s*.82,ih2=(topH+30)*s;
+    POLY([x-iw2/2,y+4*s,x-iw2/2+9*s,y-ih2,x+iw2/2-11*s,y-ih2-9*s,x+iw2/2,y+4*s],
+      "rgba(125,211,252,.48)","rgba(224,242,254,.95)",3.4);
+    POLY([x-iw2/2+9*s,y-ih2,x-iw2*.06,y-ih2-5*s,x-iw2*.22,y+2*s,x-iw2/2+4*s,y+2*s],
+      "rgba(255,255,255,.34)",null);
+    POLY([x+iw2*.18,y-ih2-7*s,x+iw2/2-11*s,y-ih2-9*s,x+iw2/2-3*s,y,x+iw2*.3,y],
+      "rgba(56,189,248,.30)",null);
+    /* snow cap + base shards */
+    ELL(x,y-ih2-4*s,iw2*.42,9*s,"rgba(255,255,255,.92)",null);
+    [-.42,-.18,.16,.42].forEach(function(off,i){
+      var sh=(15+((i*11)%14))*s;
+      POLY([x+off*iw2-7*s,y+5*s,x+off*iw2,y+5*s-sh,x+off*iw2+7*s,y+5*s],
+        "rgba(165,243,252,.9)",null);
+    });
+    LINE(x-iw2*.28,y-ih2*.92,x-iw2*.05,y-ih2*.55,2.6,"rgba(255,255,255,.9)");
+    LINE(x-iw2*.05,y-ih2*.55,x+iw2*.22,y-ih2*.68,2.2,"rgba(255,255,255,.75)");
+    LINE(x+iw2*.3,y-ih2*.9,x+iw2*.12,y-ih2*.4,2.4,"rgba(255,255,255,.85)");
+    LINE(x-iw2*.34,y-ih2*.34,x-iw2*.1,y-ih2*.16,2,"rgba(255,255,255,.65)");
     ctx.fillStyle="#e0f2fe";ctx.font="900 "+Math.round(26*s)+"px system-ui";ctx.textAlign="center";
-    ctx.fillText("❄",x,y-ih2-10*s+Math.sin(S.time*5)*2);
+    ctx.fillText("❄",x,y-ih2-16*s+Math.sin(S.time*5)*2);
   }
   else if(e.slow>0){
     R(x-wideW*s/2,y-(topH+14)*s,wideW*s,(topH+14)*s,"rgba(140,220,255,.18)");
@@ -4618,10 +4843,6 @@ function drawProjectiles(){
       ctx.strokeStyle="rgba(255,255,255,.9)";ctx.lineWidth=2.2;
       ctx.beginPath();ctx.moveTo(pr.sx,pr.sy);ctx.lineTo(x,y);ctx.stroke();
       DISC(x,y,9,"#fff3b0",null);DISC(x,y,4.4,"#ffffff",null);
-    }else if(pr.kind==="smite"){
-      ctx.strokeStyle="rgba(255,243,176,.9)";ctx.lineWidth=7;ctx.beginPath();
-      ctx.moveTo(pr.tx+16,pr.ty-190);ctx.lineTo(pr.tx,pr.ty);ctx.stroke();
-      R(x-9,y-9,18,18,"#fff3b0");
     }
   });
 }
@@ -4671,22 +4892,36 @@ function drawFx(){
         ctx.strokeStyle="rgba(255,179,122,"+(0.9*(1-bp))+")";ctx.lineWidth=4;
         ctx.beginPath();ctx.ellipse(f.x,GROUND+6,30+64*bp,(30+64*bp)*.24,0,0,7);ctx.stroke();}
     }else if(f.kind==="blizzard"){
-      /* storm cloud, slanted snow streaks, ice shards from ground */
-      ELL(f.x,f.y-168,58,17,"rgba(224,242,254,"+(0.75*a+.15)+")",null);
-      ELL(f.x-30,f.y-158,36,13,"rgba(165,243,252,"+(0.7*a+.15)+")",null);
-      ELL(f.x+32,f.y-158,36,13,"rgba(186,230,253,"+(0.7*a+.15)+")",null);
-      ctx.strokeStyle="rgba(255,255,255,"+(0.85*a+.1)+")";ctx.lineWidth=3;ctx.lineCap="round";
-      for(var k=0;k<9;k++){
-        var sx=f.x-52+k*13+Math.sin(f.seed+k)*5,sy=f.y-150+((f.t*260+k*37)%128);
-        ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx-9,sy+24);ctx.stroke();
+      /* TALL, WIDE blizzard: a high storm cloud, snow falling
+         through the whole column, ice shards at the ground */
+      var ba2=p<.08?p/.08:(p>.85?1-(p-.85)/.15:1);
+      var bw2=f.r,cloudY=f.y-bw2*.98;
+      ELL(f.x,cloudY,bw2*.62,20,"rgba(224,242,254,"+(0.80*ba2)+")",null);
+      ELL(f.x-bw2*.42,cloudY+9,bw2*.40,15,"rgba(165,243,252,"+(0.75*ba2)+")",null);
+      ELL(f.x+bw2*.42,cloudY+9,bw2*.40,15,"rgba(186,230,253,"+(0.75*ba2)+")",null);
+      ELL(f.x-bw2*.18,cloudY-11,bw2*.34,14,"rgba(255,255,255,"+(0.85*ba2)+")",null);
+      /* translucent cold column */
+      POLY([f.x-bw2*.86,cloudY+12,f.x+bw2*.86,cloudY+12,f.x+bw2,GROUND+4,f.x-bw2,GROUND+4],
+        "rgba(165,243,252,"+(0.13*ba2)+")",null);
+      /* falling snow streaks through the whole height */
+      ctx.strokeStyle="rgba(255,255,255,"+(0.9*ba2)+")";ctx.lineWidth=3;ctx.lineCap="round";
+      var streaks=Math.round(bw2/13);
+      for(var k=0;k<streaks;k++){
+        var sx=f.x-bw2+14+k*(bw2*2-28)/Math.max(1,streaks-1)+Math.sin(f.seed+k*1.7)*6;
+        var fallH=bw2*.92;
+        var sy=cloudY+16+((f.t*300+k*53)%Math.max(40,fallH));
+        ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx-10,sy+26);ctx.stroke();
+        if(k%2===0)DISC(sx+16,sy+34,2.8,"rgba(255,255,255,"+(0.95*ba2)+")",null);
       }
-      [-40,-18,4,28,46].forEach(function(off,i){
-        var hh=(30+((i*17)%26))*Math.min(1,p*2.4);
-        POLY([f.x+off-8,GROUND+4,f.x+off,GROUND+4-hh,f.x+off+8,GROUND+4],
-          "rgba(165,243,252,"+(0.85*a+.1)+")",null);
-      });
-      ctx.strokeStyle="rgba(165,243,252,"+(0.9*a)+")";ctx.lineWidth=4;
-      ctx.beginPath();ctx.ellipse(f.x,GROUND+6,f.r*(0.5+0.6*p),f.r*(0.5+0.6*p)*.24,0,0,7);ctx.stroke();
+      /* ice shards along the ground */
+      for(var shi=0;shi<9;shi++){
+        var shx=f.x-bw2+22+shi*(bw2*2-44)/8;
+        var shh=(30+((shi*23)%34))*Math.min(1,p*2.4);
+        POLY([shx-9,GROUND+4,shx,GROUND+4-shh,shx+9,GROUND+4],
+          "rgba(165,243,252,"+(0.88*ba2)+")",null);
+      }
+      ctx.strokeStyle="rgba(165,243,252,"+(0.9*ba2)+")";ctx.lineWidth=4;
+      ctx.beginPath();ctx.ellipse(f.x,GROUND+6,bw2,bw2*.22,0,0,7);ctx.stroke();
     }else if(f.kind==="block"){
       /* shield impact: expanding guard arc + gold star flash */
       var br=f.r*(0.5+0.9*p);
@@ -4947,19 +5182,28 @@ function drawFx(){
       ctx.globalAlpha=ba;ctx.fillText("🐉",f.x-6,f.y-44+Math.sin(S.time*9)*3);
       ctx.globalAlpha=1;
     }else if(f.kind==="icelance"){
-      /* ICE LANCE: thick ice hammer flying across the whole screen */
-      var lx=f.x+(W+90-f.x)*Math.min(1,p*1.25);
-      POLY([lx-190,f.y-13,lx-40,f.y-17,lx+34,f.y,lx-40,f.y+17,lx-190,f.y+13],
-        "rgba(165,243,252,.92)",null);
-      POLY([lx-190,f.y-13,lx-40,f.y-17,lx-6,f.y-4,lx-190,f.y+2],
+      /* ICE LANCE: a pointed ice CONE, tip first, flying flat and
+         horizontal from Bram to the right, piercing everyone */
+      var lx=f.x+(W+110-f.x)*Math.min(1,p*1.3);
+      var tipX=lx+82,baseX=lx-178;
+      /* cold trail */
+      POLY([baseX-58,f.y-9,baseX+6,f.y-20,baseX+6,f.y+20,baseX-58,f.y+9],
+        "rgba(165,243,252,.35)",null);
+      /* the cone: wide flat base, sharp point */
+      POLY([baseX,f.y-31,tipX,f.y,baseX,f.y+31,baseX+34,f.y],
+        "rgba(125,211,252,.95)","rgba(224,242,254,.95)",2.6);
+      POLY([baseX,f.y-31,tipX,f.y,baseX+34,f.y],
+        "rgba(224,242,254,.92)",null);
+      POLY([baseX+16,f.y-19,tipX-16,f.y-2,baseX+40,f.y],
         "rgba(255,255,255,.85)",null);
-      /* hammer head */
-      POLY([lx+6,f.y-44,lx+52,f.y-38,lx+58,f.y+38,lx+8,f.y+44],
-        "#7dd3fc");
-      POLY([lx+6,f.y-44,lx+30,f.y-41,lx+32,f.y+41,lx+8,f.y+44],
-        "#e0f2fe",null);
-      LINE(lx+14,f.y-30,lx+44,f.y+22,4,"rgba(2,132,199,.7)");
-      snowBurst(lx-60,f.y,2,50);
+      POLY([baseX,f.y+31,tipX,f.y,baseX+34,f.y],
+        "rgba(56,189,248,.55)",null);
+      /* facet lines running to the point */
+      LINE(baseX+8,f.y-24,tipX-8,f.y-2,2.6,"rgba(2,132,199,.65)");
+      LINE(baseX+8,f.y+24,tipX-8,f.y+2,2.6,"rgba(2,132,199,.65)");
+      LINE(baseX+30,f.y,tipX-4,f.y,2.2,"rgba(255,255,255,.9)");
+      DISC(tipX-3,f.y,4,"#ffffff",null);
+      snowBurst(baseX+30,f.y,2,50);
     }else if(f.kind==="beam"){
       /* LIGHTNING BEAM: thick electric column across the screen */
       var bfl=Math.sin(S.time*40)*7;
@@ -4988,6 +5232,56 @@ function drawFx(){
       ctx.beginPath();ctx.moveTo(KNIGHT_X-50,GROUND-96);
       ctx.quadraticCurveTo((KNIGHT_X+f.x)/2,GROUND-230,f.x,f.y);ctx.stroke();
       DISC(f.x,f.y,f.r*(0.4+0.5*p),"rgba(124,58,237,"+(0.30*a)+")",null);
+    }else if(f.kind==="resurrect"){
+      /* RESURRECTION: the hero stands inside a pillar of light,
+         a golden cross over their head with a small angel wing on
+         each side, flickering — all of it gone after ~1.5s */
+      var ra=p<.14?p/.14:(p>.72?1-(p-.72)/.28:1);
+      var flick=.78+.22*Math.sin(S.time*17+f.seed);
+      /* pillar of light around the body */
+      POLY([f.x-30,GROUND+4,f.x-21,GROUND-218,f.x+21,GROUND-218,f.x+30,GROUND+4],
+        "rgba(255,224,130,"+(0.30*ra*flick)+")",null);
+      POLY([f.x-17,GROUND+4,f.x-11,GROUND-218,f.x+11,GROUND-218,f.x+17,GROUND+4],
+        "rgba(255,243,176,"+(0.42*ra*flick)+")",null);
+      POLY([f.x-6,GROUND+4,f.x-3,GROUND-218,f.x+3,GROUND-218,f.x+6,GROUND+4],
+        "rgba(255,255,255,"+(0.55*ra)+")",null);
+      /* light rays at the edges */
+      LINE(f.x-30,GROUND+2,f.x-38,GROUND-196,3.4,"rgba(255,217,77,"+(0.75*ra*flick)+")");
+      LINE(f.x+30,GROUND+2,f.x+38,GROUND-196,3.4,"rgba(255,217,77,"+(0.75*ra*flick)+")");
+      /* glowing ring at the feet */
+      ctx.strokeStyle="rgba(255,217,77,"+(0.95*ra)+")";ctx.lineWidth=4.4;
+      ctx.beginPath();ctx.ellipse(f.x,GROUND+6,44+Math.sin(S.time*9)*4,11,0,0,7);ctx.stroke();
+      ctx.fillStyle="rgba(255,224,130,"+(0.30*ra)+")";
+      ctx.beginPath();ctx.ellipse(f.x,GROUND+6,44,11,0,0,7);ctx.fill();
+      /* rising sparkles inside the pillar */
+      for(var rsi=0;rsi<9;rsi++){
+        var rsy=GROUND-8-((f.t*150+rsi*37)%196);
+        var rsx=f.x+Math.sin(f.seed+rsi*2.4)*20;
+        DISC(rsx,rsy,2.8,"rgba(255,255,255,"+(0.95*ra)+")",null);
+      }
+      /* golden cross over the head */
+      var ccx=f.x,ccy=GROUND-196+Math.sin(S.time*5)*3;
+      DISC(ccx,ccy,34,"rgba(255,217,77,"+(0.34*ra*flick)+")",null);
+      ctx.globalAlpha=clamp(ra*flick,0,1);
+      R(ccx-5.5,ccy-25,11,50,"#b8860b");
+      R(ccx-17,ccy-13,34,11,"#b8860b");
+      R(ccx-3.6,ccy-23,7.2,46,"#ffd94d");
+      R(ccx-15,ccy-11.2,30,7.2,"#ffd94d");
+      R(ccx-3.6,ccy-23,2.6,46,"#fff3b0");
+      DISC(ccx,ccy-7.6,3.4,"#ffffff",null);
+      /* a small angel wing on each side of the cross, flapping */
+      [-1,1].forEach(function(sd){
+        var flap=Math.sin(S.time*11)*.16*sd;
+        ctx.save();ctx.translate(ccx+sd*13,ccy-8);ctx.rotate(flap);ctx.scale(sd,1);
+        POLY([0,0,26,-17,40,-13,30,-4,42,1,28,5,36,12,16,11,4,7],
+          "rgba(255,255,255,.96)");
+        POLY([2,-1,22,-12,32,-9,24,-3,33,2,22,5,28,10,13,8,4,5],
+          "rgba(255,224,130,.85)",null);
+        LINE(4,1,30,-8,2,"rgba(201,163,92,.8)");
+        LINE(4,5,28,7,2,"rgba(201,163,92,.7)");
+        ctx.restore();
+      });
+      ctx.globalAlpha=1;
     }else if(f.kind==="castfire"||f.kind==="castice"||f.kind==="castbolt"){
       var ice3=f.kind==="castice",bolt3=f.kind==="castbolt",cr=f.r*(0.6+0.9*p);
       DISC(f.x,f.y,cr,(ice3?"rgba(103,232,249,":(bolt3?"rgba(255,224,102,":"rgba(255,140,50,"))+(0.34*a)+")",null);
@@ -5422,7 +5716,10 @@ setTimeout(function(){ytCall("gameReady");},60);
 /* exposed for testing / debugging */
 window.VillageKnight={get state(){return S;},start:startGame,gainXP:gainXP,
   spawnBoss:spawnBoss,advanceDialogue:advanceDialogue,update:update,
-  upgrades:UPGRADES,chooseMageSchool:chooseMageSchool,zones:ZONES,mobs:MOB};
+  upgrades:UPGRADES,chooseMageSchool:chooseMageSchool,zones:ZONES,mobs:MOB,
+  relics:RELICS,hasRelic:hasRelic,showChest:showChest,knightTitle:knightTitle,
+  mageTiming:MAGE_TIMING,mageCastTime:mageCastTime,mageCooldown:mageCooldown,
+  enterZone:enterZone,spawnMob:spawnMob,render:render};
 </script>
 </body>
 </html>
