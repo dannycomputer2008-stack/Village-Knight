@@ -136,6 +136,60 @@
     box-shadow:inset 0 0 0 1px #0d0806,0 0 16px rgba(232,184,75,.28),0 6px 0 rgba(0,0,0,.5)}
   .card.relicCard .ic{background:linear-gradient(180deg,#e8b84b,#8a5c14);border-color:#ffe9a8}
   .card.relicCard .who{color:#e8b84b}
+  /* boss chest: falls in CLOSED and waits — it never opens on
+     its own. The hint pulses until the player taps; the tap adds
+     .opening, flipping the lid with light and sparkles (~0.6s),
+     then the three relics appear. */
+  #chestAnim{display:none;background:none;border:0;cursor:pointer;color:#ffe9a8;
+    font-family:inherit;-webkit-tap-highlight-color:transparent}
+  #chestAnim.on{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    flex:1;min-height:0;width:100%;padding:0}
+  .chestStage{position:relative;width:min(240px,72vw);aspect-ratio:1;display:flex;
+    align-items:center;justify-content:center}
+  .chestRays{position:absolute;inset:0;border-radius:50%;pointer-events:none;
+    background:repeating-conic-gradient(from 0deg,rgba(255,217,77,.22) 0 10deg,transparent 10deg 24deg);
+    -webkit-mask-image:radial-gradient(circle,#000 0 58%,transparent 72%);
+    mask-image:radial-gradient(circle,#000 0 58%,transparent 72%);
+    animation:chestRays 1.2s ease-out both}
+  .chestGlow{position:absolute;inset:16%;border-radius:50%;pointer-events:none;
+    background:radial-gradient(circle,rgba(255,217,77,.5),rgba(232,184,75,.16) 55%,transparent 72%);
+    animation:chestGlow 1.2s ease-out both}
+  .chestSvg{width:min(176px,54vw);height:auto;position:relative;
+    filter:drop-shadow(0 10px 18px rgba(0,0,0,.55)) drop-shadow(0 0 14px rgba(255,217,77,.45));
+    animation:chestDrop 1.2s ease-out both}
+  .chestLid{transform-origin:16px 44px}
+  .chestLight{opacity:0}
+  .chestSpark{position:absolute;left:50%;top:46%;color:#ffd94d;font-size:19px;pointer-events:none;
+    text-shadow:0 0 8px rgba(255,217,77,.9);opacity:0}
+  #chestAnim.opening .chestLid{animation:chestLid .6s ease-out both}
+  #chestAnim.opening .chestLight{animation:chestLight .6s ease-out both}
+  #chestAnim.opening .chestSpark{animation:chestSpark .6s ease-out both;animation-delay:var(--d,0s)}
+  .chestHint{margin-top:2px;font-size:12px;font-weight:900;letter-spacing:.14em;color:#cbb98e;
+    text-shadow:1px 1px 0 #000;animation:chestHint 1.1s ease-in-out infinite}
+  #chestAnim.opening .chestHint{animation:none;opacity:0}
+  @keyframes chestDrop{
+    0%{transform:translateY(-190px) scale(.92);opacity:0}
+    12%{opacity:1}
+    40%{transform:translateY(0) scale(1.05,.93)}
+    55%{transform:translateY(-27px) scale(.98,1.03)}
+    70%{transform:translateY(0) scale(1.02,.97)}
+    82%{transform:translateY(-10px) scale(1)}
+    100%{transform:translateY(0) scale(1);opacity:1}}
+  @keyframes chestLid{0%{transform:rotate(0)}100%{transform:rotate(-25deg) translateY(-4px)}}
+  @keyframes chestLight{0%{opacity:0}45%,100%{opacity:.95}}
+  @keyframes chestRays{0%{transform:scale(.35) rotate(-26deg);opacity:0}
+    45%{opacity:1}100%{transform:scale(1.12) rotate(16deg);opacity:.85}}
+  @keyframes chestGlow{0%{transform:scale(.55);opacity:0}
+    60%{opacity:1}100%{transform:scale(1.12);opacity:.9}}
+  @keyframes chestSpark{0%{transform:translate(-50%,-50%) scale(0) rotate(0);opacity:0}
+    35%{opacity:1}100%{transform:translate(calc(-50% + var(--x,0px)),calc(-50% + var(--y,0px))) scale(1.15) rotate(40deg);opacity:.95}}
+  @keyframes chestHint{0%,100%{opacity:1}50%{opacity:.45}}
+  @media(prefers-reduced-motion:reduce){
+    .chestRays,.chestGlow,.chestSvg,.chestLid,.chestLight,.chestSpark,.chestHint{animation:none}
+    .chestRays{opacity:.85}.chestGlow{opacity:.9}.chestHint{opacity:1}
+    #chestAnim.opening .chestLid{animation:none;transform:rotate(-25deg) translateY(-4px)}
+    #chestAnim.opening .chestLight{animation:none;opacity:.95}
+    #chestAnim.opening .chestSpark{animation:none;opacity:.9}}
   /* owned relics: one compact icon row under the party bars */
   #relicRow{display:none;margin-top:4px;background:rgba(18,12,10,.5);border:1.5px solid rgba(201,163,92,.6);
     border-radius:4px;padding:2px 7px;font-size:12px;line-height:1.5;letter-spacing:.18em;
@@ -222,6 +276,35 @@
   <div class="overlay" id="levelScreen">
     <h2 id="levelTitle" class="pix">LEVEL UP!</h2>
     <div id="levelSub">Choose one skill</div>
+    <button id="chestAnim" aria-label="Open the treasure chest">
+      <span class="chestStage" aria-hidden="true">
+        <span class="chestRays"></span>
+        <span class="chestGlow"></span>
+        <svg class="chestSvg" viewBox="0 0 120 96" aria-hidden="true">
+          <polygon class="chestLight" points="24,46 96,46 112,4 8,4" fill="#ffe9a8"/>
+          <rect x="14" y="46" width="92" height="42" rx="4" fill="#7a4a22" stroke="#2a1608" stroke-width="4"/>
+          <rect x="14" y="58" width="92" height="6" fill="#5e3717"/>
+          <rect x="14" y="74" width="92" height="6" fill="#5e3717"/>
+          <rect x="24" y="46" width="10" height="42" fill="#e8b84b" stroke="#8a5c14" stroke-width="2"/>
+          <rect x="86" y="46" width="10" height="42" fill="#e8b84b" stroke="#8a5c14" stroke-width="2"/>
+          <g class="chestLid">
+            <path d="M12 48 L12 34 Q12 14 34 12 L86 12 Q108 14 108 34 L108 48 Z" fill="#8a5a2a" stroke="#2a1608" stroke-width="4"/>
+            <path d="M24 46 L24 24 Q24 16 34 15 L42 15 L42 46 Z" fill="#e8b84b" stroke="#8a5c14" stroke-width="2"/>
+            <path d="M78 46 L78 15 L86 15 Q96 16 96 24 L96 46 Z" fill="#e8b84b" stroke="#8a5c14" stroke-width="2"/>
+          </g>
+          <rect x="52" y="40" width="16" height="20" rx="3" fill="#ffd94d" stroke="#8a5c14" stroke-width="3"/>
+          <circle cx="60" cy="48" r="3.4" fill="#5e3717"/>
+          <rect x="58.4" y="48" width="3.2" height="7" fill="#5e3717"/>
+        </svg>
+        <span class="chestSpark" style="--x:-78px;--y:-62px;--d:.02s">✦</span>
+        <span class="chestSpark" style="--x:74px;--y:-70px;--d:.08s">✦</span>
+        <span class="chestSpark" style="--x:-92px;--y:6px;--d:.14s">✦</span>
+        <span class="chestSpark" style="--x:90px;--y:14px;--d:.05s">✦</span>
+        <span class="chestSpark" style="--x:-38px;--y:-92px;--d:.11s">✦</span>
+        <span class="chestSpark" style="--x:40px;--y:-96px;--d:.17s">✦</span>
+      </span>
+      <span class="chestHint">TAP TO OPEN</span>
+    </button>
     <div id="cards"></div>
   </div>
 
@@ -342,7 +425,7 @@ var ZONES=[
     skills:[{name:"Thorn Armor 100% Reflect",type:"ironreflect",cd:12,firstT:7.5},{name:"Invincible Armor",type:"invincible",cd:18,firstT:12.5}]}},
  {name:"Fire Land",sub:"The Ember Dragon nests here. Fire cannot burn it.",sky:["#2a0f16","#8a3a22"],far:"#3d1c16",ground:"#2e1a16",path:"#5e3a26",prop:"lava",
   mobs:["hellhound","imp","magma"],need:40,
-  boss:{kind:"dragon",name:"Ember Dragon",hp:33500,dmg:42,xp:860,atkInt:1.7,ramp:.061,immuneSchool:"fire",
+  boss:{kind:"dragon",name:"Ember Dragon",hp:33500,dmg:42,xp:860,atkInt:1.7,ramp:.072,immuneSchool:"fire",
     skills:[{name:"Giant Meteor",type:"bigmeteor",cd:13,firstT:7.5},{name:"Fire Breath",type:"breath",cd:8.5,firstT:4}]}},
  {name:"Snowfield",sub:"Something big moves in the white…",sky:["#3d546e","#9ab4c8"],far:"#7d96ac",ground:"#b4c4d2",path:"#94a8ba",prop:"snowpine",
   mobs:["wolf","frostcrow","snowman"],need:50,
@@ -361,7 +444,7 @@ var ZONES=[
     tuned up so even a correct build finishes near a wipe. */
  {name:"Crystal Cave",sub:"Beautiful. Deadly. Both.",sky:["#120e26","#382c5e"],far:"#241e42",ground:"#2c2648",path:"#4e4474",prop:"crystal",
   mobs:["crystalbrute","bat","crystalslime"],need:57,
-  boss:{kind:"golem",name:"Crystal Golem",hp:77000,dmg:54,xp:1750,atkInt:1.75,ramp:.077,
+  boss:{kind:"golem",name:"Crystal Golem",hp:84000,dmg:56,xp:1750,atkInt:1.75,ramp:.064,
     skills:[{name:"Crystal Mirror",type:"mirror",cd:12.5,firstT:5.5},{name:"Crystal Shards",type:"volley",cd:7.5,firstT:3.5}]}},
  {name:"Dark Castle",sub:"The Demon King waits. End this.",sky:["#0e0a1e","#38244a"],far:"#1e1832",ground:"#262038",path:"#423a56",prop:"castle",
   mobs:["darkknight","demon","warlock"],need:62,
@@ -388,7 +471,7 @@ function newState(){
        drags cast & attack speed, silence stops only Aria. After any
        hard control ends the party is briefly immune, so control mobs
        pressure the build instead of chain-locking it to death. */
-    debuffs:{knightSlowT:0,silenceT:0,freezeT:0,stunT:0,fearT:0,webT:0,wrapT:0,partySlowT:0,
+    debuffs:{knightSlowT:0,knightFearT:0,silenceT:0,freezeT:0,stunT:0,fearT:0,webT:0,wrapT:0,partySlowT:0,
       ccImmuneT:0,dotT:0,dotDps:0,dotTick:0,dotLabel:"burn",
       partyDotT:0,partyDotDps:0,partyDotTick:0},
     /* Knight: pure tank. No self-heal, no damage upgrades — only typed
@@ -412,7 +495,7 @@ function newState(){
       casting:-1,castT:0,castDur:0,
       breathT:0,breathTick:0,blizzardT:0,blizzardTick:0,dragonT:0,dragonBallT:0,
       staticT:0,staticTick:0},
-    stacks:{}, score:0, shake:0, slamEchoT:0, slamX:183, squeeze:0, deathBlasts:0, captiveX:null, lastHitKind:null, lastHitBoss:false,
+    stacks:{}, score:0, shake:0, slamEchoT:0, slamX:183, deathBlasts:0, captiveX:null, lastHitKind:null, lastHitBoss:false,
     bannerT:0, muted:false, runTime:0, zonesCleared:0, cleared:false,
     /* boss treasure: one small relic per boss, kept for the whole run.
        totalDamage feeds the ending DPS; finalTime/finalDps/title are
@@ -489,7 +572,7 @@ function lowestHero(){
   });
   return best;
 }
-function knightX(){return KNIGHT_X-64*(S.squeeze||0);}
+function knightX(){return KNIGHT_X;}
 function heroX(key){return key==="knight"?knightX():companionX(key);}
 function healHero(key,amt,show){
   if(!key||!heroAlive(key))return 0;
@@ -662,6 +745,7 @@ function lightningRoll(base){
 }
 function showMageSchoolChoice(onDone){
   S.mode="levelup";
+  $("chestAnim").classList.remove("on");
   $("levelTitle").textContent="CHOOSE A SCHOOL";
   $("levelSub").textContent="Bram masters only one school. Every spell has a cast time.";
   var box=$("cards");box.innerHTML="";
@@ -684,6 +768,7 @@ function showMageSchoolChoice(onDone){
 function showLevelUp(){
   if(S.pendingLevels<=0)return;
   S.mode="levelup";
+  $("chestAnim").classList.remove("on");
   $("levelTitle").textContent="LEVEL "+S.level+"!";
   $("levelSub").textContent="Step 1 — Who grows stronger? Balance builds; repeats give less.";
   var box=$("cards");box.innerHTML="";
@@ -791,23 +876,49 @@ function showChest(onDone){
   while(choices.length<3&&pool.length)
     choices.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
   var box=$("cards");box.innerHTML="";
-  choices.forEach(function(r){
-    var b=document.createElement("button");b.className="card relicCard";
-    b.innerHTML='<span class="ic">'+r.ic+'</span><span><span class="who">RELIC · WHOLE PARTY</span>'+
-      '<div class="nm">'+r.nm+'</div><div class="ds">'+r.ds+'</div></span>'+
-      '<span class="tag relic">RELIC</span>';
-    b.onclick=function(){
-      S.relics.push(r.id);if(r.fn)r.fn();
-      sfx.level();
-      addFloat(KNIGHT_X,GROUND-210,r.ic+" "+r.nm+"!","#ffd94d",19);
-      burst(KNIGHT_X-40,GROUND-120,"#ffd94d",26,170);
-      $("levelScreen").classList.remove("on");
-      updateHUD();
-      if(onDone)onDone();
-    };
-    box.appendChild(b);
-  });
+  var anim=$("chestAnim");
+  function renderChoices(){
+    anim.classList.remove("on","opening");anim.onclick=null;
+    choices.forEach(function(r){
+      var b=document.createElement("button");b.className="card relicCard";
+      b.innerHTML='<span class="ic">'+r.ic+'</span><span><span class="who">RELIC · WHOLE PARTY</span>'+
+        '<div class="nm">'+r.nm+'</div><div class="ds">'+r.ds+'</div></span>'+
+        '<span class="tag relic">RELIC</span>';
+      b.onclick=function(){
+        S.relics.push(r.id);if(r.fn)r.fn();
+        sfx.level();
+        addFloat(KNIGHT_X,GROUND-210,r.ic+" "+r.nm+"!","#ffd94d",19);
+        burst(KNIGHT_X-40,GROUND-120,"#ffd94d",26,170);
+        $("levelScreen").classList.remove("on");
+        updateHUD();
+        if(onDone)onDone();
+      };
+      box.appendChild(b);
+    });
+  }
+  /* The chest drops in closed and waits — it opens only when the
+     player taps it, never on its own. Taps in the first 0.5s are
+     ignored so a stray dialogue tap can't open it before it has
+     even landed; the tap then flips the lid (.opening, ~0.6s of
+     light and sparkles) and the three relics appear. */
   $("levelScreen").classList.add("on");
+  anim.classList.remove("on","opening");
+  void anim.offsetWidth; /* restart the CSS animation */
+  anim.classList.add("on");
+  var opened=false;
+  var shownAt=Date.now();
+  var reduced=!!(window.matchMedia&&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  if(!reduced)setTimeout(function(){beep(196,.12,"triangle",.06,-60);},480);
+  anim.onclick=function(){
+    if(opened)return;
+    if(!reduced&&Date.now()-shownAt<500)return; /* anti-misclick window */
+    opened=true;
+    anim.classList.add("opening");
+    beep(1175,.16,"sine",.05,500);
+    setTimeout(renderChoices,reduced?150:750);
+  };
+  try{anim.focus();}catch(e){}
 }
 
 /* ================= Combat ================= */
@@ -866,12 +977,15 @@ function sortedEnemies(includeBomber){
 }
 function frontEnemy(){var l=sortedEnemies();return l.length?l[0]:null;}
 /* Single-target heroes aim at the boss — but while ogre clones are
-   up they must chew through the front ogre first, real or fake, and
-   while the Crystal Mirror is up the mirror party is the target
-   (the real golem cannot be killed until it returns). */
+   up they must chew through the front ogre first, real or fake.
+   Crystal Golem mirror: while the giant mirror stands, the mirror
+   itself is the target (break it); once it shatters, the mirror
+   party is the target and the golem cannot be killed until it
+   returns. */
 function bossTarget(){
   if(S.boss&&!S.boss.dead){
     if(S.boss.mirrorT>0){
+      if(S.boss.mirrorPhase==="mirror")return S.boss; /* attack the mirror */
       var mirrors=S.enemies.filter(function(en){return en.mirrorHero&&!en.dead;});
       if(mirrors.length)return mirrors.sort(function(a,b){return a.x-b.x;})[0];
       return frontEnemy();
@@ -888,12 +1002,25 @@ function bossTarget(){
 function inRange(e){return e&&e.x<=KNIGHT_X+(e.boss?150:112);}
 function damageEnemy(e,amt,opts){
   opts=opts||{}; if(!e||e.hp<=0)return;
-  /* Ogre clone: any hit pops it. It never wounds the real boss. */
+  /* Ogre clone: any hit pops it. It never wounds the real boss.
+     But if the KNIGHT's own sword pops the fake, the illusion
+     bursts in his face and he is FEARED for 1.5s — sword down,
+     shield not raised (Aria's Dispel cannot break this one; it
+     is the clone's parting curse). Sylva's arrows and Bram's
+     spells pop fakes safely. */
   if(e.clone){
     e.dead=true;e.hp=0;
     addFloat(e.x,e.y-220,"FAKE!","#a7f3a0",22);
     burst(e.x,e.y-110,"#a7f3a0",30,190);burst(e.x,e.y-110,"#6da85e",16,140);
-    sfx.die();return;
+    sfx.die();
+    if(opts.knight&&!S.knight.dead){
+      S.debuffs.knightFearT=Math.max(S.debuffs.knightFearT,1.5);
+      addFloat(KNIGHT_X,GROUND-216,"💀 KNIGHT FEARED!","#c4a6ff",19);
+      addFx("fear",KNIGHT_X,GROUND-90,{life:.9,r:90});
+      burst(KNIGHT_X,GROUND-110,"#c4a6ff",20,130);
+      sfx.boss();
+    }
+    return;
   }
   /* The self-destruct slime is INVINCIBLE: it always reaches the
      party, grows, and explodes for 50% of everyone's current HP.
@@ -904,11 +1031,46 @@ function damageEnemy(e,amt,opts){
     burst(e.x-14,e.y-70,"#5eead4",6,110);
     return;
   }
-  /* Mirror heroes behind the ice wall cannot be touched yet. */
+  /* Mirror heroes are still stepping out of the shattered mirror. */
   if(e.mirrorHero&&e.mirrorSpawnT>0){
     if(!e.immuneFloatT||e.immuneFloatT<=0){e.immuneFloatT=.8;
-      addFloat(e.x,e.y-205,"🧊 ICE WALL BLOCKS!","#a5f3fc",15);}
+      addFloat(e.x,e.y-205,"✦ MATERIALIZING!","#a5f3fc",15);}
     burst(e.x-16,e.y-96,"#a5f3fc",6,110);
+    return;
+  }
+  /* CRYSTAL MIRROR: the golem is gone and a giant mirror stands in
+     its place. Every hit lands on the MIRROR, with the same boss
+     multipliers as hitting the golem (AoE 25%, SINGLE 125%, the
+     Knight's sword 27%) — the golem's own HP does not move. When
+     the mirror's HP runs out it SHATTERS and the four mirror
+     heroes step out; only when they fall does the golem return. */
+  if(e.boss&&e.mirrorT>0&&e.mirrorPhase==="mirror"){
+    if(opts.hunter&&hasRelic("quiver"))amt*=1.015;
+    if(opts.aoe&&hasRelic("tome"))amt*=1.015;
+    if(opts.aoe)amt*=.25;
+    if(opts.single)amt*=1.25;
+    if(opts.knight)amt*=.27;
+    if(e.markT>0)amt*=1+(S.archer.mark||0);
+    S.totalDamage+=Math.min(amt,Math.max(0,e.mirrorHp));
+    e.mirrorHp-=amt;e.flash=.12;
+    addFloat(e.x,e.y-250,Math.round(amt)+(opts.crit?"!":""),
+      opts.crit?"#ffd94d":"#a5f3fc",opts.crit?21:15);
+    burst(e.x-20,e.y-140,"#a5f3fc",opts.crit?14:7,140);
+    burst(e.x-20,e.y-140,"#ffffff",4,100);
+    if(e.mirrorHp<=0){
+      e.mirrorPhase="fight";
+      S.shake=Math.max(S.shake,11);sfx.boom();
+      snowBurst(e.x,GROUND-170,52,210);
+      burst(e.x,GROUND-150,"#a5f3fc",44,240);
+      burst(e.x,GROUND-150,"#c4a6ff",26,190);
+      addFx("ringice",e.x,GROUND+6,{life:.65,r:120});
+      addFloat(Math.min(e.x,352),GROUND-340,"🪞 THE MIRROR SHATTERS!","#e0f2fe",21);
+      addFloat(Math.min(e.x,352),GROUND-310,"DEFEAT YOUR MIRROR PARTY!","#a5f3fc",16);
+      spawnMirrorParty(e);
+    }else if(!e.crackFloatT||e.crackFloatT<=0){
+      e.crackFloatT=.9;
+      addFloat(e.x,e.y-286,"CRACK!","#e0f2fe",16);
+    }
     return;
   }
   /* Boss defensive windows. Physical = sword / arrows / poison;
@@ -925,7 +1087,7 @@ function damageEnemy(e,amt,opts){
   if(e.boss&&(e.invulnT>0||e.physImmuneT>0||e.magicImmuneT>0||
               e.magicImmunePassive||(e.immuneSchool&&opts.school===e.immuneSchool))){
     var isMagic=!!(opts.magic||opts.aoe);
-    var blockedBy=e.invulnT>0?(e.mirrorT>0?"MIRROR — UNKILLABLE":"INVINCIBLE"):
+    var blockedBy=e.invulnT>0?(e.mirrorT>0?"GOLEM GONE — KILL THE MIRRORS!":"INVINCIBLE"):
       ((e.immuneSchool&&opts.school===e.immuneSchool)?
         e.immuneSchool.toUpperCase()+" IMMUNE":
       (isMagic?((e.magicImmuneT>0||e.magicImmunePassive)?"MAGIC IMMUNE":null)
@@ -947,6 +1109,12 @@ function damageEnemy(e,amt,opts){
   if(e.boss&&opts.aoe)amt*=.25;
   if(e.boss&&opts.single)amt*=1.25;
   if(!e.boss&&opts.hunter)amt*=.25;
+  /* Crystal mirror copies refract lightning: Bram's bolts land at
+     80% on them, so a lightning party's mirror fight runs long
+     enough to cost the Knight his life like the other schools
+     (ice cannot freeze them; fire barely softens them — see
+     hurtKnight). The golem itself takes full lightning. */
+  if(e.mirrorHero&&opts.school==="lightning")amt*=.80;
   if(e.boss&&opts.knight)amt*=.27; /* tank sword: Sylva kills bosses */
   if(e.boss&&e.phase2)amt*=.5; /* SUPER DEMON: extra 50% damage reduction */
   if(e.markT>0)amt*=1+(S.archer.mark||0); /* Hunter's Mark */
@@ -1053,7 +1221,7 @@ function knightSwing(){
    Same window/cooldown the old manual BLOCK button had; the passive
    block-chance stat still covers the hits in between. */
 function autoBlock(en,spdMul){
-  var k=S.knight; if(k.dead||k.blockCd>0)return;
+  var k=S.knight; if(k.dead||k.blockCd>0||S.debuffs.knightFearT>0)return; /* feared: shield stays down */
   k.blockWin=Math.max(k.blockWin,en.t/Math.max(.2,spdMul||1)+0.08);k.blockCd=3.4;
 }
 /* Incoming damage is typed: "melee" / "ranged" / "aoe". The Knight's
@@ -1096,7 +1264,13 @@ function hurtKnight(raw,attacker,type,opts){
     return;
   }
   if(attacker&&attacker.kind){S.lastHitKind=attacker.kind;S.lastHitBoss=!!attacker.boss;}
-  if(attacker&&attacker.burnT>0)raw*=.66; /* scorched enemies hit softer */
+  /* Scorched enemies hit softer — but crystal mirror copies
+     barely feel pain: burning them softens their blows only a
+     little (x.945, not x.66). (At the full cut, a fire party's
+     permanent burn made the cave safe and the Knight almost
+     never fell; at no cut at all the back line folded too
+     often once he did.) */
+  if(attacker&&attacker.burnT>0)raw*=(attacker.mirrorHero?.945:.66);
   var crit=!!attacker&&!opts.noCrit&&Math.random()<.20; /* monster crits */
   if(crit)raw*=1.6;
   var blocked=type!=="aoe"&&(k.blockWin>0||Math.random()<k.block);
@@ -1179,7 +1353,8 @@ function hurtCompanion(key,amt,attacker){
   if(attacker&&attacker.kind){S.lastHitKind=attacker.kind;S.lastHitBoss=!!attacker.boss;}
   /* Bodyguard only protects while the Knight still stands */
   if(!S.knight.dead)amt=Math.round(amt*(1-(S.knight.bodyguard||0)));
-  else amt=Math.round(amt*1.25); /* no tank standing: companions are exposed */
+  else amt=Math.round(amt*1.55); /* no tank standing: companions are exposed —
+    without Resurrection the back line folds fast, by design */
   if(hasRelic("ward"))amt=Math.round(amt*.975); /* Guardian Ward relic */
   if(c.shield>0){ /* Aria's shield on this hero absorbs first */
     var absorbed=Math.min(c.shield,amt);c.shield-=absorbed;amt-=absorbed;
@@ -1196,15 +1371,11 @@ function hurtCompanion(key,amt,attacker){
 }
 /* heroes stand 74px apart — compact, but nobody overlaps anybody */
 function companionX(key){
-  /* heroes stand 74px apart; while the Crystal Golem's ice wall is
-     up (and through the mirror fight) the whole party is squeezed
-     against the left edge: Knight 294->230, spacing 74->58. */
-  var sq=S.squeeze||0,spacing=74-16*sq;
+  var spacing=74;
   var order=["priest","archer","mage"],idx=0;
   for(var i=0;i<order.length;i++){if(S[order[i]].joined){idx++;if(order[i]===key)return knightX()-idx*spacing;}}
   return knightX()-spacing;
 }
-function mirrorWallUp(){return !!(S.boss&&S.boss.mirrorT>0&&S.boss.mirrorPhase==="wall");}
 function demonSlamX(){return (companionX("priest")+companionX("archer"))/2;}
 /* ---- Party control (web / stun / freeze / fear / slow / silence) ----
    Control monsters and boss skills can lock the WHOLE party. Aria's
@@ -1291,7 +1462,7 @@ var BOSS_INTRO={
  irongolem:[L("OLD BRAM","There it is. Thorn armor: 100% of every hit reflected onto the Knight, no cap at all — then invincible armor. Sylva, if you hit too hard, you kill him yourself!"),L("ARIA","His wards and my healing are the answer. Stay behind your shield, Knight!")],
  yeti:[L("FROST YETI KING","Warm little humans. Freeze!"),L("ARIA","Its Frost Nova freezes us solid in ice — even my Dispel cannot break it!")],
  ghost:[L("WAILING BANSHEE","Leave... leave... your blades pass through me, your spells fade... and I drink your life..."),L("OLD BRAM","Its physical and magic immunity swap with NO gap — one is always up — lightning cannot touch it, and its Life Drain restores her to FULL health! Only Sylva's poison weakens it, to 30%. Keep her poisoned!")],
- golem:[L("OLD BRAM","Crystal golem. It becomes an invincible ice wall, squeezes us to the left, and our mirror party appears on the right. When the wall shatters we must defeat ourselves — only then does the golem return, killable!")],
+ golem:[L("OLD BRAM","Crystal golem. It will vanish and leave a giant mirror standing in its place — break the mirror, and our own mirror party steps out of the shards. Defeat ourselves, and only then does the golem return, killable!")],
  demonking:[L("DEMON KING","So. The summoned knight, the priest, the elf... and my old teacher."),
             L("OLD BRAM","I taught you magic, boy. I did not teach you this."),
             L("PRINCESS LINA","Knight! You really came! I kept the royal seal hidden — he never got it!"),
@@ -1349,14 +1520,14 @@ function endingLines(){
    signature skill. Information only, never a strategy: what to
    do with it is the player's decision. */
 var BOSS_HINT={
- ogre:"The Ogre King's fear roar makes two fake clones of him. Only the last ogre in line is real.",
+ ogre:"The Ogre King's fear roar makes two fake clones of him. Only the last ogre in line is real — and if the Knight's own sword pops a fake, he is feared for 1.5s.",
  spider:"The Spider Queen's thrown webs pierce shield and guards. Armor is the only thing that reduces them.",
  slime:"The Swamp Horror is immune to poison. Its self-destruct slime explodes for 50% of everyone's current HP.",
  irongolem:"The Iron Golem's thorn armor reflects 100% of all damage onto the Knight. There is no cap.",
  dragon:"The Ember Dragon is immune to fire magic.",
  yeti:"The Frost Yeti King is immune to ice magic, and its frost nova freezes the whole party in ice.",
  ghost:"The Wailing Banshee is immune to lightning. Her physical and magic immunity alternate with no gap, and her Life Drain restores her to full unless she is poisoned.",
- golem:"The Crystal Golem becomes an invincible ice wall and squeezes the party left; defeat your own mirror party and the golem returns, killable.",
+ golem:"The Crystal Golem vanishes and leaves a giant mirror — break it, defeat your own mirror party, and the golem returns, killable. Crystal copies cannot be frozen, refract lightning, and barely feel fire. Aria's Resurrection may be the price.",
  demonking:"The Demon King is immune to all magic. Near death, he transforms."
 };
 function deathHint(){
@@ -1467,7 +1638,7 @@ function spawnBoss(){
     breathT:0,breathTick:0,cloneSlotX:undefined,clone:false,explode:false,
     immunePhase:b.kind==="ghost"?"phys":null,
     immuneSchool:b.immuneSchool||null,magicImmunePassive:!!b.magicImmune,poisonImmune:!!b.poisonImmune,
-    phase2:false,mirrorT:0,mirrorPhase:null,mirrorWallT:0,wrapT:0,projKind:BOSS_PROJ[b.kind]||"orb",
+    phase2:false,mirrorT:0,mirrorPhase:null,mirrorHp:0,mirrorMaxHp:0,crackFloatT:0,wrapT:0,projKind:BOSS_PROJ[b.kind]||"orb",
     skills:b.skills.map(function(sk,i){
       return {name:sk.name,type:sk.type,cd:sk.cd,
         t:sk.firstT!==undefined?sk.firstT:(i===0?5.5:9),
@@ -1670,27 +1841,31 @@ function bossSkill(e,sk){
     /* ---- Crystal Golem (Crystal Cave) ---- */
     case "mirror": {
       /* CRYSTAL MIRROR, in three beats:
-         1. The golem becomes a giant ICE WALL in the middle of the
-            field — invincible — and the real party is squeezed
-            against the left edge.
-         2. The mirror party appears on the RIGHT of the wall,
-            untouchable behind it.
-         3. The wall shatters and the two parties fight. Only when
-            every mirror falls does the golem return, killable.
+         1. The golem VANISHES and a giant MIRROR stands in its
+            place. The party attacks the mirror; cracks spread
+            across its face (see damageEnemy).
+         2. The mirror SHATTERS and the four mirror heroes step
+            out of the shards. The two parties fight.
+         3. Only when every mirror falls does the golem return,
+            killable — and if it casts again, the whole cycle
+            repeats: vanish, mirror, shatter, mirrors, return.
          Mirror heroes are crystal copies with several times a
          hero's HP (see spawnMirrorParty), so the fight lasts
-         seconds and costs the party real health — sometimes a
-         member — before the battered party faces the golem again.
-         The enrage ramp pauses during the mirror phase: the cost
-         is the mirror fight itself, not runaway boss damage. */
-      skillLabel(e,"CRYSTAL MIRROR","#a5f3fc","🧊",false);sfx.boss();
+         seconds and costs the party real health — sometimes the
+         Knight himself — before the battered party faces the
+         golem again. The enrage ramp pauses during the whole
+         mirror sequence: the cost is the mirror fight itself,
+         not runaway boss damage. */
+      skillLabel(e,"CRYSTAL MIRROR","#a5f3fc","🪞",false);sfx.boss();
       e.mirrorT=.001;e.invulnT=9999; /* until the mirror party falls */
-      e.mirrorPhase="wall";e.mirrorWallT=1.7;
+      e.mirrorPhase="mirror";
+      e.mirrorMaxHp=Math.round(e.maxHp*MIRROR_HP_FRAC);
+      e.mirrorHp=e.mirrorMaxHp;e.crackFloatT=0;
       burst(e.x,e.y-120,"#a5f3fc",44,230);
-      snowBurst(292,GROUND-160,40,130);
-      spawnMirrorParty(e);
-      addFloat(292,GROUND-330,"🧊 ICE WALL — INVINCIBLE!","#a5f3fc",19);
-      addFloat(150,GROUND-300,"SQUEEZED TO THE LEFT!","#e0f2fe",15);
+      snowBurst(e.x,GROUND-170,40,130);
+      addFx("ringice",e.x,GROUND+6,{life:.6,r:110});
+      addFloat(Math.min(e.x,352),GROUND-340,"🪞 THE GOLEM IS GONE!","#a5f3fc",18);
+      addFloat(Math.min(e.x,352),GROUND-312,"A GIANT MIRROR — BREAK IT!","#e0f2fe",16);
       break;}
     case "volley":
       /* Crystal shards rain down on the party. */
@@ -1725,7 +1900,17 @@ function bossSkill(e,sk){
    by MIRROR_DMG and the golem's enrage, so later mirrors hit much
    harder than the first. Mirror heroes are crystal: ice cannot
    freeze or slow them. */
-var MIRROR_DMG=.115; /* mirror Bram scales with the real Bram's buffed spells */
+var MIRROR_DMG=.145; /* mirror Bram scales with the real Bram's buffed spells */
+/* ...but with a soft cap: spell power past 900 counts at 45% for
+   the mirror copy, so a mage-heavy balanced build is not punished
+   twice (its own Bram melts the mirrors faster, and that is the
+   reward — the copy should not also one-shot the back line). */
+function mirrorSpell(v){return v>900?900+(v-900)*.45:v;}
+/* The giant mirror's HP, as a share of the golem's max HP: sized so
+   a balanced party cracks it in roughly a second of focused fire —
+   long enough to see the cracks spread, short enough not to stall
+   (and not so long that Aria tops everyone off for free). */
+var MIRROR_HP_FRAC=.021;
 /* Mirror HP is sized from the party's actual damage output, so the
    mirror fight lasts about 4-5 seconds for every school and build
    (lightning bursts mirrors down far faster than ice at equal HP).
@@ -1749,18 +1934,20 @@ function mirrorPartyDps(){
   return aoe+single/4;
 }
 function spawnMirrorParty(boss){
+  /* the four copies step out of the shattered mirror, facing the
+     real party in the same formation */
   var roles=[
-    {role:"knight",label:"MIRROR KNIGHT",x:348,y:GROUND,scale:.96,hpW:1.25},
-    {role:"priest",label:"MIRROR PRIEST",x:388,y:GROUND,scale:.92,hpW:.9},
-    {role:"archer",label:"MIRROR ARCHER",x:422,y:GROUND-18,scale:.88,hpW:1},
-    {role:"mage",label:"MIRROR MAGE",x:454,y:GROUND-36,scale:.85,hpW:1.05}];
+    {role:"knight",label:"MIRROR KNIGHT",x:358,y:GROUND,scale:.96,hpW:1.25},
+    {role:"priest",label:"MIRROR PRIEST",x:392,y:GROUND,scale:.92,hpW:.9},
+    {role:"archer",label:"MIRROR ARCHER",x:424,y:GROUND-18,scale:.88,hpW:1},
+    {role:"mage",label:"MIRROR MAGE",x:452,y:GROUND-36,scale:.85,hpW:1.05}];
   var mirrorDps=mirrorPartyDps();
   roles.forEach(function(r){
     var hero=S[r.role];
     if(r.role!=="knight"&&!hero.joined)return;
-    var mhp=Math.round(clamp(mirrorDps*3.0*r.hpW,hero.maxHp*1.8,hero.maxHp*8));
+    var mhp=Math.round(clamp(mirrorDps*3.25*r.hpW,hero.maxHp*1.8,hero.maxHp*8));
     S.enemies.push({kind:"mirror",mirrorHero:r.role,name:r.label,
-      role:"mirror",dmgType:"crystal",x:r.x,y:r.y,slotX:r.x,mirrorSpawnT:1.7,
+      role:"mirror",dmgType:"crystal",x:r.x,y:r.y,slotX:r.x,mirrorSpawnT:.4,
       hp:mhp,maxHp:mhp,dmg:0,xp:0,spd:0,scale:r.scale,fly:false,
       boss:false,clone:false,explode:false,summoned:true,shield:0,markT:0,
       reflectT:0,shots:0,atkInt:1,state:"approach",t:rnd(.5,1.1),
@@ -1779,7 +1966,7 @@ function enterZone(first){
   var z=zone();
   S.killsInZone=0;S.bossSpawned=false;S.bossIntroDone=false;S.boss=null;S.captiveX=null;S.lastHitKind=null;S.lastHitBoss=false;S.spawnT=first?1.2:3.0;
   S.enemyProjs=[];S.pending=[];S.groundZones=[];
-  S.debuffs.stunT=S.debuffs.fearT=S.debuffs.webT=S.debuffs.freezeT=S.debuffs.wrapT=0;
+  S.debuffs.stunT=S.debuffs.fearT=S.debuffs.webT=S.debuffs.freezeT=S.debuffs.wrapT=S.debuffs.knightFearT=0;
   S.debuffs.partySlowT=S.debuffs.silenceT=S.debuffs.dotT=S.debuffs.partyDotT=0;
   S.priest.resurrectUsedZone=false; /* Resurrection: once per zone */
   /* between zones the fallen are carried back up at half HP —
@@ -1928,12 +2115,12 @@ function startGame(skipIntro){
    freeze / stun / web / fear on the heroes never touches it. While
    the party stands frozen in the Yeti King's ice (or a snowman's),
    the dragon keeps spitting fireballs. It only stops when Bram
-   falls, its 8 seconds run out, or the ice wall blocks the field. */
+   falls or its 8 seconds run out. */
 function updateLittleDragon(dt){
   var m=S.mage;
   if(!m.joined||m.hp<=0||m.school!=="fire"||m.dragonT<=0)return;
   m.dragonT-=dt;
-  if(mirrorWallUp())return; /* wall between the parties: hold fire */
+
   m.dragonBallT-=dt;
   if(m.dragonBallT<=0&&S.enemies.length){m.dragonBallT=.55;
     var pool=sortedEnemies();
@@ -2020,7 +2207,7 @@ function partyUpdate(dt){
      one (125% damage), otherwise the front monster at only 25%.
      No AoE, ever. */
   var a=S.archer;
-  if(a.joined&&a.hp>0&&!mirrorWallUp()){
+  if(a.joined&&a.hp>0){
     var aTgt=bossTarget();
     if(a.mark>0){a.markT-=dt;
       if(a.markT<=0&&aTgt){a.markT=4;aTgt.markT=4.5;
@@ -2055,7 +2242,7 @@ function partyUpdate(dt){
      Vs bosses everything deals 25%: Bram clears crowds. */
   var m=S.mage;
   if(m.joined&&m.hp<=0)m.casting=-1; /* death interrupts the cast */
-  if(m.joined&&m.hp>0&&m.school&&!mirrorWallUp()){
+  if(m.joined&&m.hp>0&&m.school){
     var mageX=companionX("mage");
     /* ---- active channels / summons / auras (these persist while
        Bram casts his next spell) ---- */
@@ -2372,11 +2559,6 @@ function update(dt){
   if(S.mode!=="playing"||S.paused)return;
 
   var k=S.knight,z=zone();
-  /* ice-wall squeeze: party slides left for the mirror phase and
-     back out when the golem returns */
-  var squeezeTarget=(S.boss&&S.boss.mirrorT>0)?1:0;
-  if(S.squeeze<squeezeTarget)S.squeeze=Math.min(squeezeTarget,S.squeeze+dt*2.4);
-  else if(S.squeeze>squeezeTarget)S.squeeze=Math.max(squeezeTarget,S.squeeze-dt*2.4);
   var list=sortedEnemies();
   var engaged=list.some(function(en){return en.x<=KNIGHT_X+(en.boss?150:112);});
   S.moving=!engaged;
@@ -2386,6 +2568,7 @@ function update(dt){
   /* debuffs */
   var db=S.debuffs;
   if(db.knightSlowT>0)db.knightSlowT-=dt;
+  if(db.knightFearT>0)db.knightFearT-=dt;
   if(db.silenceT>0)db.silenceT-=dt;
   if(db.freezeT>0)db.freezeT-=dt;
   if(db.stunT>0)db.stunT-=dt;
@@ -2437,7 +2620,7 @@ function update(dt){
   k.atkT-=dt;k.swing-=dt;k.flash-=dt;
   if(k.blockWin>0)k.blockWin-=dt;
   if(k.blockCd>0)k.blockCd-=dt;
-  if(engaged&&k.atkT<=0&&!partyControlled()&&!mirrorWallUp()){
+  if(engaged&&k.atkT<=0&&!partyControlled()&&db.knightFearT<=0){
     k.atkT=k.atkInt*(db.knightSlowT>0?1.6:1)*(db.partySlowT>0?1.5:1);
     knightSwing();
   }
@@ -2517,16 +2700,28 @@ function update(dt){
       continue;
     }
     if(en.mirrorHero){
-      if(en.mirrorSpawnT>0){ /* still behind the ice wall */
+      if(en.mirrorSpawnT>0){ /* still stepping out of the shards */
         en.mirrorSpawnT-=dt;
         en.x+=(en.slotX-en.x)*Math.min(1,dt*7);
         continue;
       }
       en.freeze=0;en.slow=0;en.slowT=0; /* crystal: control-immune */
       /* mirror party AI: same roles, same intervals, scaled damage.
-         Mirror damage also grows with the golem's enrage ramp, so
-         a party that cannot kill its mirrors is eventually wiped. */
-      var mirrorRamp=S.boss?S.boss.dmg/S.boss.baseDmg:1;
+         Mirror damage grows with the golem's enrage ramp, capped
+         at 2.55. Tuning history: uncapped (3.35 by the third
+         mirror) wiped balanced parties; capped at 2.1 the cave
+         felt toothless — the Knight never fell. Now the golem's
+         own ramp is slower (.064/s) but the mirror cap is higher,
+         so the pressure lives in the mirror fight: a balanced
+         party should usually lose the Knight there once and need
+         Aria's Resurrection to clear the cave, while a party
+         without Resurrection (or one that spent it) wipes. The
+         golem's own enrage is NOT capped — stalling still loses.
+         School balance inside the mirror fight: ice cannot freeze
+         the copies, fire's burn barely softens them (hurtKnight),
+         and crystal refracts lightning to 80% (damageEnemy) — so
+         all three schools pay roughly the same price here. */
+      var mirrorRamp=S.boss?Math.min(2.55,S.boss.dmg/S.boss.baseDmg):1;
       en.x+=(en.slotX-en.x)*Math.min(1,dt*7);
       if(en.markT>0)en.markT-=dt;
       en.mAtkT-=dt*spdMul;
@@ -2558,29 +2753,28 @@ function update(dt){
             t:0,dur:.34,dmg:S.archer.aimed*MIRROR_DMG*mirrorRamp*rnd(.95,1.1),
             magic:false,color:"#ffd94d",attacker:en,kind:"boss",projKind:"mirrorarrow"});}
       }else if(en.mirrorHero==="mage"){
-        if(en.mAtkT<=0&&mageUnlocked(0)){en.mAtkT=mageCycle(0);en.state="windup";
+        if(en.mAtkT<=0&&mageUnlocked(0)){en.mAtkT=Math.min(mageCycle(0),2.0);en.state="windup";
           var mcol=S.mage.school==="ice"?"#a5f3fc":
             (S.mage.school==="lightning"?"#ffe066":"#ff8a3d");
           addFx(S.mage.school==="ice"?"iceboom":"boom",KNIGHT_X-40,GROUND-80,{life:.5,r:74});
           burst(KNIGHT_X-40,GROUND-80,mcol,22,170);
-          hurtKnight(S.mage.fb*MIRROR_DMG*mirrorRamp,en,"aoe",{noCrit:true,splash:true});
+          hurtKnight(mirrorSpell(S.mage.fb)*MIRROR_DMG*mirrorRamp,en,"aoe",{noCrit:true,splash:true});
           if(S.mode!=="playing")return;
           ["priest","archer","mage"].forEach(function(m){
-            hurtCompanion(m,Math.round(S.mage.fb*MIRROR_DMG*mirrorRamp*.5),en);});}
+            hurtCompanion(m,Math.round(mirrorSpell(S.mage.fb)*MIRROR_DMG*mirrorRamp*.42),en);});}
         en.mChainT-=dt*spdMul;
         if(en.mChainT<=0&&mageUnlocked(1)){en.mChainT=mageCycle(1);
           addFloat(en.x,GROUND-200,"MIRROR AoE!","#c4a6ff",15);
           addFx("boom",KNIGHT_X-50,GROUND-80,{life:.55,r:88});
-          hurtKnight(S.mage.chain*MIRROR_DMG*mirrorRamp,en,"aoe",{noCrit:true,splash:true});
+          hurtKnight(mirrorSpell(S.mage.chain)*MIRROR_DMG*mirrorRamp,en,"aoe",{noCrit:true,splash:true});
           if(S.mode!=="playing")return;
           ["priest","archer","mage"].forEach(function(m){
-            hurtCompanion(m,Math.round(S.mage.chain*MIRROR_DMG*mirrorRamp*.5),en);});}
+            hurtCompanion(m,Math.round(mirrorSpell(S.mage.chain)*MIRROR_DMG*mirrorRamp*.42),en);});}
       }
       continue;
     }
     var stopX;
     if(en.boss&&en.wrapT>0)stopX=KNIGHT_X-50; /* leapt into the party */
-    else if(en.boss&&en.mirrorT>0)stopX=292; /* ice wall mid-field */
     else if(en.boss)stopX=en.cloneSlotX!==undefined?en.cloneSlotX:
       KNIGHT_X+(en.captive?88:132); /* captive boss stands IN FRONT of the fixed cage */
     else if(en.role==="ranged"){stopX=Math.min(W-24,KNIGHT_X+162+rangedSlot*40);rangedSlot++;}
@@ -2617,8 +2811,13 @@ function update(dt){
        party dealing 25% to the boss, gets out-scaled and dies. */
     if(en.boss){
       /* enrage pauses while the mirror party fights (see mirror
-         skill): the mirror fight is the cost, not runaway ramp */
-      if(en.mirrorT<=0)en.fightT+=dt;
+         skill): the mirror fight is the cost, not runaway ramp.
+         But if the Knight lies dead with no Resurrection coming,
+         the golem's crystal heart races — its enrage runs 3x,
+         so the back line cannot simply finish the last fifth of
+         its HP bar. With Resurrection ready Aria raises him the
+         same tick, so a prepared party never feels this. */
+      if(en.mirrorT<=0)en.fightT+=dt*((en.kind==="golem"&&S.knight.dead)?3.0:1);
       en.dmg=en.baseDmg*(1+en.ramp*en.fightT);
       var rampPct=Math.floor(en.ramp*en.fightT*100/25);
       if(rampPct>en.rampShown){
@@ -2638,24 +2837,16 @@ function update(dt){
       }
       if(en.mirrorT>0){
         en.mirrorT+=dt;
-        if(en.mirrorPhase==="wall"){
-          en.mirrorWallT-=dt;
-          if(en.mirrorWallT<=0){
-            en.mirrorPhase="fight";
-            S.shake=Math.max(S.shake,9);sfx.boom();
-            snowBurst(292,GROUND-160,46,190);
-            burst(292,GROUND-120,"#a5f3fc",36,220);
-            addFx("ringice",292,GROUND+6,{life:.6,r:110});
-            addFloat(292,GROUND-330,"🧊 ICE WALL SHATTERS!","#a5f3fc",20);
-            addFloat(292,GROUND-302,"DEFEAT YOUR MIRROR PARTY!","#e0f2fe",16);
-          }
-        }else{
+        if(en.crackFloatT>0)en.crackFloatT-=dt;
+        if(en.mirrorPhase==="fight"){
+          /* the mirror already shattered (see damageEnemy); when
+             the last copy falls the golem returns where it stood */
           var mirrorsAlive=S.enemies.some(function(o){return o.mirrorHero&&!o.dead;});
           if(!mirrorsAlive){
             en.mirrorT=0;en.mirrorPhase=null;en.invulnT=0;
-            en.x=348; /* strides back in from behind the shards */
             addFloat(en.x,en.y-300,"MIRROR PARTY DOWN — GOLEM RETURNS!","#a5f3fc",18);
             burst(en.x,en.y-120,"#a5f3fc",40,220);sfx.boom();
+            addFx("ringice",en.x,GROUND+6,{life:.55,r:100});
             updateHUD();
           }
         }
@@ -2878,7 +3069,7 @@ function updateHUD(){
       "% ▲"+(Math.round(S.boss.ramp*1000)/10)+"%/s";
     $("bossHpTxt").textContent=Math.ceil(S.boss.hp)+" / "+S.boss.maxHp+
       (S.boss.shield>0?"  🛡"+Math.ceil(S.boss.shield):"")+
-      (S.boss.mirrorT>0?(S.boss.mirrorPhase==="wall"?"  🧊 ICE WALL INVINCIBLE":"  🪞 DEFEAT YOUR MIRROR PARTY!"):
+      (S.boss.mirrorT>0?(S.boss.mirrorPhase==="mirror"?"  🪞 BREAK THE MIRROR!":"  🪞 DEFEAT YOUR MIRROR PARTY!"):
         (S.boss.invulnT>0?"  🛡 INVINCIBLE":""))+
       (S.boss.reflectT>0?"  🦔 THORN REFLECT 100% · NO CAP!":(S.boss.reflectWarnT>0?"  🦔 THORN ARMOR INCOMING!":""))+
       (S.boss.physImmuneT>0?"  ⚔ PHYS IMMUNE":"")+
@@ -3181,6 +3372,7 @@ function legs(x,y,phase,boot,pants,armor){
 }
 function drawKnight(){
   var k=S.knight,x=knightX(),y=GROUND+4;
+  if(S.debuffs.knightFearT>0&&!k.dead)x+=rnd(-2.2,2.2); /* trembling with fear */
   var bob=S.moving?Math.abs(Math.sin(S.walkPhase))*4:Math.sin(S.time*2.4)*1.5;
   shadow(x,y+5,44);
   ctx.save();ctx.translate(0,-bob);ctx.translate(x,y);ctx.scale(1.10,.88);ctx.translate(-x,-y);
@@ -3823,48 +4015,97 @@ function drawEnemy(e){
   shadow(x,GROUND+6,(e.boss?62:40)*s);
   var ph=e.phase;
   if(e.boss&&e.mirrorT>0){
-    if(e.mirrorPhase!=="wall"){
-      /* wall shattered, mirror party fighting: the golem is gone
+    if(e.mirrorPhase!=="mirror"){
+      /* mirror shattered, mirror party fighting: the golem is gone
          until every mirror falls — only shards remain on the floor */
-      POLY([268,GROUND+4,282,GROUND-26,292,GROUND+4],"rgba(165,243,252,.8)");
-      POLY([292,GROUND+4,306,GROUND-18,318,GROUND+4],"rgba(103,232,249,.7)");
-      POLY([248,GROUND+4,258,GROUND-14,266,GROUND+4],"rgba(224,242,254,.7)");
+      POLY([x-58,GROUND+4,x-44,GROUND-26,x-34,GROUND+4],"rgba(165,243,252,.8)");
+      POLY([x-34,GROUND+4,x-20,GROUND-18,x-8,GROUND+4],"rgba(103,232,249,.7)");
+      POLY([x+16,GROUND+4,x+28,GROUND-22,x+40,GROUND+4],"rgba(224,242,254,.7)");
+      POLY([x-78,GROUND+4,x-68,GROUND-14,x-60,GROUND+4],"rgba(196,166,255,.65)");
       return;
     }
-    /* THE ICE WALL: a towering slab of ice mid-field, party squeezed
-       to its left, mirror party forming on its right. Invincible. */
-    var wx=292,ww=54,wtop=GROUND-356;
-    shadow(wx,GROUND+6,64);
-    /* jagged ice slab with a bright core */
-    POLY([wx-ww/2,GROUND+4,wx-ww/2+6,wtop+70,wx-14,wtop,wx+10,wtop+34,
-      wx+ww/2-4,wtop+96,wx+ww/2,GROUND+4],"#7cc4e8");
-    POLY([wx-ww/2+10,GROUND+4,wx-ww/2+14,wtop+92,wx-8,wtop+30,wx+2,wtop+70,
-      wx+12,GROUND+4],"rgba(224,242,254,.85)",null);
-    POLY([wx+8,wtop+52,wx+ww/2-8,wtop+110,wx+ww/2-4,GROUND+4,wx+16,GROUND+4],
-      "rgba(56,130,190,.55)",null);
-    /* icicle teeth along the top and cracks down the face */
-    for(var it=0;it<5;it++){
-      var ix=wx-22+it*12;
-      POLY([ix-6,wtop+44+((it*17)%26),ix,wtop+2+((it*23)%30),ix+7,wtop+48+((it*13)%22)],
-        it%2?"#a5f3fc":"#e0f2fe");
+    /* THE GIANT MIRROR: the golem vanished and this stands in its
+       place. Crystal frame, the party's own reflections staring
+       back, cracks spreading as the party beats on it. */
+    var mx=x,mw=148,mtop=GROUND-348,mbot=GROUND+2;
+    var dmgFrac=e.mirrorMaxHp>0?1-clamp(e.mirrorHp/e.mirrorMaxHp,0,1):0;
+    shadow(mx,GROUND+8,86);
+    /* glow pooling on the floor */
+    ctx.fillStyle="rgba(165,243,252,.30)";
+    ctx.beginPath();ctx.ellipse(mx,GROUND+8,104,17,0,0,7);ctx.fill();
+    /* crystal frame: faceted violet slab with a pointed crest */
+    POLY([mx-mw/2,mbot,mx-mw/2+4,mtop+64,mx-30,mtop+26,mx,mtop-6,mx+30,mtop+26,
+      mx+mw/2-4,mtop+64,mx+mw/2,mbot],"#5e4a8a");
+    POLY([mx-mw/2,mbot,mx-mw/2+4,mtop+64,mx-30,mtop+26,mx-44,mtop+80,mx-52,mbot],
+      "#7460a8",null);
+    POLY([mx+30,mtop+26,mx+mw/2-4,mtop+64,mx+mw/2,mbot,mx+52,mbot,mx+44,mtop+80],
+      "rgba(20,12,40,.45)",null);
+    /* crest crystal + side shards */
+    POLY([mx-13,mtop+30,mx,mtop-34,mx+13,mtop+30],"#a78bfa");
+    POLY([mx-5,mtop+26,mx,mtop-18,mx+6,mtop+26],"#c4a6ff",null);
+    POLY([mx-mw/2+2,mtop+120,mx-mw/2-22,mtop+84,mx-mw/2+16,mtop+150],"#67e8f9");
+    POLY([mx+mw/2-2,mtop+120,mx+mw/2+22,mtop+84,mx+mw/2-16,mtop+150],"#a78bfa");
+    DISC(mx,mtop+16,5,"#ffffff",null);
+    /* the glass: deep blue-violet, brighter toward the party */
+    var gx=mx-52,gy=mtop+52,gw=104,gh=mbot-gy-16;
+    POLY([gx,gy+26,gx+18,gy,gx+gw-18,gy,gx+gw,gy+26,gx+gw,gy+gh,gx,gy+gh],"#2c3e6e");
+    POLY([gx,gy+26,gx+18,gy,gx+44,gy,gx+30,gy+gh,gx,gy+gh],"rgba(125,211,252,.50)",null);
+    POLY([gx+gw-34,gy,gx+gw-18,gy,gx+gw,gy+26,gx+gw,gy+gh,gx+gw-22,gy+gh],
+      "rgba(76,29,149,.55)",null);
+    /* reflections: four dark silhouettes with glowing eyes,
+       mirrored formation, swaying as if about to step out */
+    var sway=Math.sin(S.time*2.6)*3;
+    [[-34,150,1],[ -8,138,.92],[16,128,.88],[38,118,.85]].forEach(function(rf,i){
+      var rx=mx+rf[0]+sway*(i%2?1:-1),ry=mbot-14,rs=rf[2];
+      ELL(rx,ry-rf[1]*rs*.52,17*rs,rf[1]*rs*.52,"rgba(16,20,44,.78)",null);
+      DISC(rx,ry-rf[1]*rs+16*rs,13*rs,"rgba(16,20,44,.85)",null);
+      DISC(rx-4.5*rs,ry-rf[1]*rs+15*rs,2.1,"#67e8f9",null);
+      DISC(rx+4.5*rs,ry-rf[1]*rs+15*rs,2.1,"#67e8f9",null);
+    });
+    /* diagonal shine streaks */
+    POLY([gx+16,gy+gh,gx+52,gy,gx+70,gy,gx+36,gy+gh],"rgba(255,255,255,.20)",null);
+    POLY([gx+58,gy+gh,gx+88,gy+30,gx+98,gy+30,gx+72,gy+gh],"rgba(255,255,255,.13)",null);
+    /* cracks spread with damage: three stages of branching lines */
+    ctx.strokeStyle="rgba(255,255,255,.95)";ctx.lineCap="round";
+    function crack(pts,w){ctx.lineWidth=w;ctx.beginPath();
+      ctx.moveTo(pts[0],pts[1]);
+      for(var ci=2;ci<pts.length;ci+=2)ctx.lineTo(pts[ci],pts[ci+1]);
+      ctx.stroke();}
+    if(dmgFrac>.18){
+      crack([mx-6,gy+70,mx+8,gy+118,mx-4,gy+166],3);
+      crack([mx+8,gy+118,mx+30,gy+140],2.2);
+      crack([mx-4,gy+166,mx-28,gy+196],2.2);
     }
-    ctx.strokeStyle="rgba(255,255,255,.9)";ctx.lineWidth=3;ctx.lineCap="round";
-    ctx.beginPath();ctx.moveTo(wx-16,wtop+90);ctx.lineTo(wx-2,wtop+170);
-    ctx.lineTo(wx-18,wtop+250);ctx.lineTo(wx-4,GROUND-30);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(wx+18,wtop+120);ctx.lineTo(wx+6,wtop+200);
-    ctx.lineTo(wx+20,wtop+280);ctx.stroke();
-    LINE(wx-24,wtop+180,wx+22,wtop+168,2.4,"rgba(255,255,255,.55)");
-    LINE(wx-22,wtop+262,wx+24,wtop+250,2.4,"rgba(255,255,255,.45)");
-    /* frost creeping over the floor both ways */
-    ctx.fillStyle="rgba(165,243,252,.35)";
-    ctx.beginPath();ctx.ellipse(wx,GROUND+8,96,17,0,0,7);ctx.fill();
-    ctx.font="900 40px system-ui";ctx.textAlign="center";
-    ctx.fillText("🧊",wx,wtop-16+Math.sin(S.time*6)*4);
-    ctx.font="900 15px system-ui";ctx.fillStyle="#e0f2fe";
+    if(dmgFrac>.45){
+      crack([mx-4,gy+166,mx+10,gy+222,mx-2,mbot-24],3.2);
+      crack([mx+10,gy+222,mx+36,gy+248],2.2);
+      crack([mx-6,gy+70,mx-32,gy+44],2.2);
+      crack([mx+30,gy+140,mx+46,gy+118],2);
+    }
+    if(dmgFrac>.72){
+      crack([mx-28,gy+196,mx-46,gy+252],2.4);
+      crack([mx+36,gy+248,mx+48,gy+292],2.4);
+      crack([mx+8,gy+118,mx-20,gy+96],2);
+      crack([mx-2,mbot-24,mx-30,mbot-8],2.2);
+      crack([mx+10,gy+222,mx-18,gy+238],2);
+    }
+    if(e.flash>0){ /* hit flash on the glass */
+      ctx.fillStyle="rgba(255,255,255,"+clamp(e.flash*3.2,0,.4)+")";
+      ctx.fillRect(gx,gy,gw,gh);
+    }
+    /* label + mirror HP bar */
+    ctx.font="900 34px system-ui";ctx.textAlign="center";
+    ctx.fillText("🪞",Math.min(mx,448),mtop-44+Math.sin(S.time*6)*4);
+    ctx.font="900 16px system-ui";ctx.fillStyle="#e0f2fe";
     ctx.strokeStyle="rgba(10,6,8,.9)";ctx.lineWidth=4;
-    ctx.strokeText("ICE WALL — INVINCIBLE",wx,wtop+24);
-    ctx.fillText("ICE WALL — INVINCIBLE",wx,wtop+24);
-    if(Math.random()<.9)snowBurst(wx+rnd(-30,30),GROUND-rnd(20,320),1,26);
+    ctx.strokeText("BREAK THE MIRROR!",Math.min(mx,388),mtop-14);
+    ctx.fillText("BREAK THE MIRROR!",Math.min(mx,388),mtop-14);
+    var bw2=124,bx=mx-bw2/2,by=mbot+8;
+    ctx.fillStyle="rgba(10,6,8,.75)";ctx.fillRect(bx-2,by-2,bw2+4,11);
+    ctx.fillStyle="#164e63";ctx.fillRect(bx,by,bw2,7);
+    ctx.fillStyle="#67e8f9";
+    ctx.fillRect(bx,by,bw2*clamp(e.mirrorHp/Math.max(1,e.mirrorMaxHp),0,1),7);
+    if(Math.random()<.9)snowBurst(mx+rnd(-56,56),GROUND-rnd(20,320),1,26);
     return;
   }
   switch(e.kind){
@@ -4599,10 +4840,14 @@ function drawEnemy(e){
       POLY([x+22*s,y-112*s,x+38*s,y-142*s,x+10*s,y-122*s],"#a78bfa");
       POLY([x-6*s,y-140*s,x+2*s,y-172*s,x+12*s,y-138*s],"#a5f3fc");
       R(x-26*s,y-150*s,52*s,150*s,"rgba(165,243,252,.16)");
-      ctx.fillStyle="#a5f3fc";ctx.font="900 "+Math.round(13*s)+"px system-ui";
+      /* name tags staggered by role so the four copies, standing
+         shoulder to shoulder, do not print over each other */
+      var labelDy={knight:0,priest:-17,archer:-34,mage:-51}[mrole]||0;
+      ctx.fillStyle="#a5f3fc";ctx.font="900 "+Math.round(12*s)+"px system-ui";
       ctx.textAlign="center";
       ctx.strokeStyle="rgba(10,6,8,.9)";ctx.lineWidth=4;
-      ctx.strokeText(e.name,x,y-182*s);ctx.fillText(e.name,x,y-182*s);
+      ctx.strokeText(e.name,Math.min(x,428),y-182*s+labelDy);
+      ctx.fillText(e.name,Math.min(x,428),y-182*s+labelDy);
       break;}
     default:
       humanoid(x,y,s,{phase:ph,skin:"#c9a0a0",body:"#667",pants:"#445",boot:"#223",weapon:"sword",windup:wind});
@@ -5629,6 +5874,10 @@ function render(){
   }else if(db2.partySlowT>0){
     ctx.font="900 20px system-ui";ctx.textAlign="center";
     ctx.fillText("🐌",KNIGHT_X-60,GROUND-176+Math.sin(S.time*5)*3);
+  }
+  if(db2.knightFearT>0&&!S.knight.dead){ /* clone curse: Knight alone is feared */
+    ctx.font="900 24px system-ui";ctx.textAlign="center";
+    ctx.fillText("💀",KNIGHT_X+rnd(-2,2),GROUND-190+Math.sin(S.time*7)*3);
   }
   for(var i=S.enemies.length-1;i>=0;i--)drawEnemy(S.enemies[i]);
   drawProjectiles();
