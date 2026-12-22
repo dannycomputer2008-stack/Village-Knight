@@ -585,14 +585,14 @@ knight:[
  {id:"k_def_aoe",ic:"✸",nm:"Blast Ward",ds:"-34% AoE damage taken (unblockable). Max -83%.",max:5,fn:function(){S.knight.defAoe=Math.min(.83,S.knight.defAoe+guardAmt("k_def_aoe"));}},
  {id:"k_block",ic:"🛡",nm:"Shield Block",ds:"+5% block vs melee & ranged. Blocked hits deal HALF damage.",max:6,fn:function(){var cap=.42+(hasRelic("block")?.015:0);S.knight.block=Math.max(S.knight.block,Math.min(cap,S.knight.block+.05));}},
  {id:"k_armor",ic:"⬢",nm:"Plate Armor",ds:"+4 Armor. Armor reduces ALL damage — melee, ranged, AoE, magic, webs, DoTs.",max:99,fn:function(){S.knight.armor+=dimAmt(4,"k_armor");}},
- {id:"k_hp",ic:"♥",nm:"Vitality",ds:"+44 Max HP. Aria must heal it back.",max:99,fn:function(){S.knight.maxHp+=Math.round(dimAmt(44,"k_hp"));}},
+ {id:"k_hp",ic:"♥",nm:"Vitality",ds:"+72 Max HP. Aria must heal it back.",max:99,fn:function(){S.knight.maxHp+=Math.round(dimAmt(72,"k_hp"));}},
  {id:"k_bodyguard",ic:"◉",nm:"Bodyguard",ds:"Companions behind you take 13% less damage.",max:5,fn:function(){S.knight.bodyguard=Math.min(.65,S.knight.bodyguard+.13);}}
 ],
 priest:[
  {id:"p_heal",ic:"✚",nm:"Heal",fam:"HOLY",ds:"SINGLE: +260 to the hero with the lowest HP %. Aria has no normal attack.",max:99,fn:function(){S.priest.heal+=dimAmt(260,"p_heal");}},
  {id:"p_pom",ic:"✦",nm:"Prayer of Mending",fam:"HOLY",ds:"GROUP: heal ALL heroes +460 every 6s.",max:99,fn:function(){S.priest.pom+=dimAmt(460,"p_pom");}},
  {id:"p_dispel",ic:"✧",nm:"Dispel",fam:"HOLY",ds:"Breaks web / stun / freeze / fear / slow on the party. Faster each rank.",max:4,fn:function(){S.priest.dispel+=1;S.priest.dispelT=0;}},
- {id:"p_resurrect",ic:"♱",nm:"Resurrection",fam:"HOLY",ds:"ONCE per zone: revive the fallen Knight at 80% HP (back line won't trigger it). Lv2: Knight first; if he stands, raises a fallen back-liner, +20% shield. Lv3: revive ALL fallen teammates (not Aria).",max:3,fn:function(){S.priest.resurrect+=1;}},
+ {id:"p_resurrect",ic:"♱",nm:"Resurrection",fam:"HOLY",ds:"Once per zone: revive the fallen Knight at 80% HP. Lv2: can raise a back-liner instead, +20% shield. Lv3: revive ALL fallen teammates.",max:3,fn:function(){S.priest.resurrect+=1;}},
  {id:"p_shield",ic:"◉",nm:"Power Word: Shield",fam:"DISCIPLINE",ds:"+105 absorb shield on the lowest-HP% hero, refreshed. Only Aria shields.",max:99,fn:function(){S.priest.shieldAmt+=dimAmt(105,"p_shield");S.priest.shieldT=0;}},
  {id:"p_renew",ic:"❀",nm:"Renew",fam:"HOLY",ds:"+7 HP/sec on the Knight.",max:99,fn:function(){S.priest.renew+=dimAmt(7,"p_renew");}},
  {id:"p_fire",ic:"♨",nm:"Inner Fire",fam:"DISCIPLINE",ds:"+5 Armor for the Knight (reduces all damage).",max:99,fn:function(){S.knight.armor+=dimAmt(5,"p_fire");}},
@@ -630,7 +630,7 @@ mageIce:[
 /* Lightning: every hit rolls 0..huge. Average is fair, the top end is
    the biggest single number in the game — and sometimes it fizzles. */
 mageLightning:[
- {id:"l_chain",ic:"⚡",nm:"Chain Lightning",fam:"LIGHTNING · AoE",ds:"AoE: +535, rolls 0 to huge, jumps foe to foe toward the back.",max:99,fn:function(){S.mage.fb+=dimAmt(535,"l_chain");S.mage.t=Math.min(S.mage.t,.01);}},
+ {id:"l_chain",ic:"⚡",nm:"Chain Lightning",fam:"LIGHTNING · AoE",ds:"AoE: +535, rolls 0 to huge, jumps foe to foe toward the back, skipping magic-immune foes.",max:99,fn:function(){S.mage.fb+=dimAmt(535,"l_chain");S.mage.t=Math.min(S.mage.t,.01);}},
  {id:"l_beam",ic:"🌩",nm:"Lightning Beam",fam:"LIGHTNING · AoE",ds:"AoE: a thick beam across the whole screen hits EVERYONE. +665, rolls 0..huge.",max:99,fn:function(){S.mage.chain+=dimAmt(665,"l_beam");S.mage.chainT=Math.min(S.mage.chainT,.01);}},
  {id:"l_static",ic:"≋",nm:"Static Field",fam:"LIGHTNING · AoE",ds:"Electric ring under Bram for 8s: rolls run much higher, foes take tick damage. +195.",max:99,fn:function(){S.mage.third+=dimAmt(195,"l_static");S.mage.staticField+=1;S.mage.thirdT=Math.min(S.mage.thirdT,.01);}},
  {id:"l_overload",ic:"✸",nm:"Overload",fam:"LIGHTNING",ds:"Higher top-end rolls, fewer fizzles.",max:5,fn:function(){S.mage.overload+=1;}},
@@ -1305,7 +1305,8 @@ function hurtKnight(raw,attacker,type,opts){
     if(amt<=0)return;
   }
   k.hp-=amt;k.flash=.18;S.shake=Math.max(S.shake,crit?8:5);sfx.hurt();
-  addFloat(KNIGHT_X+6,GROUND-162,"-"+amt+(crit?" CRIT!":""),
+  /* amt can be fractional after shield absorption — round for display */
+  addFloat(KNIGHT_X+6,GROUND-162,"-"+Math.max(1,Math.round(amt))+(crit?" CRIT!":""),
     crit?"#ff3b30":(type==="aoe"?"#ffb37a":"#ff8a7a"),crit?21:18);
   burst(KNIGHT_X+16,GROUND-90,"#ff8a7a",8,90);
   if(k.hp<=0)knightFatalCheck();
@@ -1622,7 +1623,7 @@ function maxConcurrent(){return Math.min(11,3+Math.floor(S.zoneIdx/2)+(S.zoneIdx
 var BOSS_RANGED_NORMAL={spider:1,dragon:1,slime:1,ghost:1,demonking:1,yeti:1,golem:1};
 /* each ranged boss throws its own unmistakable projectile */
 var BOSS_PROJ={spider:"web",dragon:"fireball",slime:"bubble",yeti:"ice",
-  golem:"crystal",ghost:"orb",demonking:"orb"};
+  golem:"crystal",ghost:"minibanshee",demonking:"orb"};
 /* Banshee immunity cycle: physical and magic immunity alternate
    SEAMLESSLY — one is always up, the other takes over the instant
    it ends, no gap ever. */
@@ -2341,7 +2342,17 @@ function fireMageSkill(slot){
       S.pending.push({t:.16,type:"lance",dmg:m.fb});
     }else if(bolt){ /* CHAIN LIGHTNING: jumps foe to foe, in order */
       beep(1600,.16,"sawtooth",.035,-1100);
-      var targets=sortedEnemies().slice(0,5);
+      /* the bolt arcs PAST foes it cannot hurt — a magic-immune,
+         lightning-immune or invincible boss (Demon King, Banshee)
+         eats neither a jump nor its decay; jumps and the .84 decay
+         count only foes that can actually be struck. The crystal
+         mirror still counts: hits land on the mirror itself. */
+      var targets=sortedEnemies().filter(function(en){
+        if(en.boss&&en.mirrorT>0&&en.mirrorPhase==="mirror")return true;
+        if(en.mirrorHero&&en.mirrorSpawnT>0)return false;
+        return !(en.boss&&(en.invulnT>0||en.magicImmuneT>0||
+          en.magicImmunePassive||en.immuneSchool==="lightning"));
+      }).slice(0,5);
       var px=mageX+29,py=GROUND-132;
       targets.forEach(function(en,ci){
         S.pending.push({t:ci*.13,type:"chainstrike",target:en,
@@ -2879,7 +2890,8 @@ function update(dt){
         }else if(en.role==="ranged"){
           bossCastProjectile(en,1.32,0,false,"#ff8ac2");
           var projLabel={web:"🕸 Web!",fireball:"🔥 Fireball!",bubble:"🫧 Bubble!",
-            ice:"🧊 Ice chunk!",crystal:"💎 Crystal!"}[en.projKind];
+            ice:"🧊 Ice chunk!",crystal:"💎 Crystal!",
+            minibanshee:"👻 Little banshee!"}[en.projKind];
           if(projLabel)addFloat(en.x,en.y-250,projLabel,"#ffb3a7",13);
         }else{
           hurtKnight(en.dmg*1.48*rnd(.9,1.12),en,"melee");
@@ -5580,6 +5592,23 @@ function drawEnemyProjectiles(){
       ctx.restore();
       DISC(x,y,4.4,"#ffffff",null);
       burst(x,y,"#a5f3fc",1,24);
+    }else if(pr.projKind==="minibanshee"){
+      /* the Wailing Banshee throws a LITTLE banshee — a mini
+         wailing ghost with a sheet body and wavy tail, arms
+         reaching for the Knight; never an arrow */
+      burst(x+14,y,"#8ce0ff",1,22);
+      ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(S.time*10)*.18);
+      ELL(0,0,26,30,"rgba(180,220,255,.20)",null);
+      POLY([-15,-8,-13,-20,0,-26,13,-20,15,-8,15,14,9,22,4,14,-2,23,-7,14,-12,21,-15,14],
+        "#e8f0fa");
+      POLY([4,-25,13,-20,15,-8,15,14,9,22,4,14],"#cfdff2",null);
+      ELL(-6,-18,6,8,"#ffffff",null);
+      LINE(-13,-4,-24,4+Math.sin(S.time*14)*3,7,"#dbe6f4");
+      LINE(13,-4,22,-8-Math.sin(S.time*14)*3,7,"#cfdff2");
+      ELL(-5.5,-12,3.4,5.4,"#2a3350");ELL(5.5,-12,3.4,5.4,"#2a3350");
+      DISC(-5.5,-14,1.2,"#8ce0ff",null);DISC(5.5,-14,1.2,"#8ce0ff",null);
+      ELL(0,-1,4.4,6.4,"#2a3350");ELL(0,2.4,2.4,3.2,"#7c3a5e",null);
+      ctx.restore();
     }else if(pr.projKind==="mirrorarrow"){
       var mang=Math.atan2(pr.ty-pr.sy,pr.tx-pr.sx);
       ctx.save();ctx.translate(x,y);ctx.rotate(mang);
