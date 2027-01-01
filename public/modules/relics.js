@@ -169,6 +169,7 @@ VK.Relics = (function () {
     if (chestPhase !== "CLOSED") return false;
     chestPhase = "OPENING";
     chestOpenElapsed = 0;
+    if (window.VK && VK.UI && VK.UI.playSfx) VK.UI.playSfx("chest_open");
     particles = [];
     for (var i = 0; i < 36; i++) {
       particles.push({
@@ -187,6 +188,7 @@ VK.Relics = (function () {
   function pickRelic(id) {
     if (chestPhase !== "PICKER") return false;
     if (!grant(id)) return false;
+    if (window.VK && VK.UI && VK.UI.playSfx) VK.UI.playSfx("relic_pick");
     chestPhase = "NONE";
     if (refs.modal) refs.modal.classList.remove("on");
     var cb = onCompleteCb;

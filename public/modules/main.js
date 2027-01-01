@@ -255,6 +255,7 @@
           // Trigger Boss pre-battle dialogue once when Ogre King wave starts
           if (!bossIntroDone && state.waveIndex === levelDef.waves.length - 1 && state.phase === "COMBAT" && state.enemies.some(function (e) { return e.isBoss && e.alive; })) {
             bossIntroDone = true;
+            if (VK.UI && VK.UI.playSfx) VK.UI.playSfx("boss_intro");
             var introId = (levelId === "forest") ? "forest_boss_intro" : "zone1_boss_intro";
             VK.Story.startScene(introId, function () {
               // Resume boss battle immediately
@@ -436,10 +437,10 @@
 
         var lastTime = performance.now();
         function loop(now) {
+          requestAnimationFrame(loop); // v4.18: queue next frame first so one bad frame never freezes the game
           var dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
           lastTime = now;
-          stepFrame(dt);
-          requestAnimationFrame(loop);
+          try { stepFrame(dt); } catch (err) { console.error("[Village Knight frame error]", err); }
         }
         requestAnimationFrame(loop);
       })

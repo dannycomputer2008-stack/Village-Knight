@@ -112,6 +112,11 @@ VK.Story = (function () {
       refs.advanceHint.textContent = isLast ? "CONTINUE \u25bc" : "NEXT \u25bc";
     }
     refs.box.classList.add("on");
+    if (window.VK && VK.UI && VK.UI.playSfx) {
+      var summonIdx = typeof activeScene.summonLineIndex === "number" ? activeScene.summonLineIndex : -1;
+      if (lineIndex === summonIdx) VK.UI.playSfx("summon");
+      else VK.UI.playSfx("dialogue_next");
+    }
   }
 
   function startScene(sceneOrId, onComplete) {

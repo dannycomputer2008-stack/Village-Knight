@@ -27,31 +27,50 @@ VK.UI = (function () {
     if (audioCtx && (audioCtx.state === "suspended" || audioCtx.state === "interrupted")) audioCtx.resume().catch(function () {});
   }
 
-  function tone(freq, endFreq, dur, type, vol) {
+  function tone(freq, endFreq, dur, type, vol, delay) {
     if (!soundEnabled) return;
     try {
       ensureAudio();
       if (!audioCtx) return;
+      var t0 = audioCtx.currentTime + (delay || 0);
       var osc = audioCtx.createOscillator();
       var gain = audioCtx.createGain();
       osc.type = type || "triangle";
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), audioCtx.currentTime + dur);
-      gain.gain.setValueAtTime(vol || 0.06, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.frequency.setValueAtTime(freq, t0);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), t0 + dur);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(vol || 0.06, t0 + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
       osc.connect(gain); gain.connect(audioCtx.destination);
-      osc.start(); osc.stop(audioCtx.currentTime + dur);
+      osc.start(t0); osc.stop(t0 + dur + 0.02);
     } catch (e) {}
   }
 
+  function arp(freqs, step, dur, type, vol) {
+    freqs.forEach(function (f, i) { tone(f, f, dur, type, vol, i * step); });
+  }
+
+  /* v4.18 SFX upgrade: WebAudio synth, isometric-fantasy palette, modest volume.
+     High-frequency vfx events intentionally stay silent. Mute button gates all. */
   function playSfx(evType) {
     if (!soundEnabled) return;
-    if (evType === "slash_arc") tone(420, 140, 0.09, "sawtooth", 0.045);
-    else if (evType === "block_spark") tone(820, 560, 0.11, "square", 0.04);
-    else if (evType === "party_join") tone(523, 880, 0.28, "triangle", 0.06);
-    else if (evType === "shockwave") tone(140, 48, 0.24, "square", 0.06);
-    else if (evType === "fear_roar") tone(180, 62, 0.34, "sawtooth", 0.055);
-    else if (evType === "level_pick") tone(587, 880, 0.18, "triangle", 0.06);
+    if (evType === "slash_arc") { tone(880, 220, 0.10, "sawtooth", 0.028); tone(1560, 620, 0.07, "triangle", 0.02); }
+    else if (evType === "block_spark") { tone(1320, 1180, 0.09, "square", 0.026); tone(1980, 1760, 0.06, "triangle", 0.018, 0.015); }
+    else if (evType === "party_join" || evType === "rescue") arp([523, 659, 784, 1046], 0.07, 0.22, "triangle", 0.04);
+    else if (evType === "shockwave") { tone(160, 45, 0.28, "sine", 0.07); tone(90, 40, 0.3, "triangle", 0.05, 0.02); }
+    else if (evType === "fear_roar") { tone(196, 65, 0.42, "sawtooth", 0.045); tone(98, 49, 0.45, "sawtooth", 0.04, 0.03); }
+    else if (evType === "level_pick") arp([659, 880, 1174], 0.05, 0.16, "triangle", 0.04);
+    else if (evType === "summon") {
+      tone(130, 261, 1.05, "sine", 0.045);
+      arp([523, 659, 784, 1046, 1318], 0.13, 0.5, "triangle", 0.032);
+      tone(2093, 2093, 0.55, "sine", 0.016, 0.55);
+    }
+    else if (evType === "dialogue_next") tone(740, 880, 0.055, "sine", 0.016);
+    else if (evType === "chest_open") { tone(220, 165, 0.16, "triangle", 0.045); arp([1046, 1318, 1568, 2093], 0.06, 0.3, "triangle", 0.03); }
+    else if (evType === "relic_pick") arp([784, 1046, 1318, 1568], 0.06, 0.26, "triangle", 0.04);
+    else if (evType === "boss_intro") { tone(65, 49, 0.7, "sine", 0.07); tone(98, 73, 0.6, "sawtooth", 0.035, 0.08); tone(65, 49, 0.7, "sine", 0.06, 0.42); }
+    else if (evType === "dispel_wave") { tone(880, 1760, 0.28, "sine", 0.03); tone(1320, 2093, 0.24, "triangle", 0.02, 0.05); }
+    else if (evType === "sky_web_canopy") tone(1200, 300, 0.32, "sawtooth", 0.022);
   }
 
   function syncHeroTray(heroes) {
@@ -65,12 +84,13 @@ VK.UI = (function () {
 
     heroes.forEach(function (h) {
       var def = VK.Balance.HERO_DEFS[h.id];
-      var pMeta = manifestRef.portraits[def.portraitKey];
+      var pMeta = (manifestRef && manifestRef.portraits && def) ? manifestRef.portraits[def.portraitKey] : null;
+      var portraitSrc = pMeta ? ((window.VK_ASSET_DATA && window.VK_ASSET_DATA[pMeta.file]) || pMeta.file) : "";
       var card = document.createElement("div");
       card.className = "vk-hero-card";
       card.innerHTML =
         '<div class="vk-portrait-wrap">' +
-          '<img class="vk-portrait" src="' + pMeta.file + '" alt="' + tr("hero_" + h.id) + '" />' +
+          '<img class="vk-portrait" src="' + portraitSrc + '" alt="' + tr("hero_" + h.id) + '" />' +
         '</div>' +
         '<div class="vk-hero-meta">' +
           '<div class="vk-hero-name">' + tr("hero_" + h.id) + '</div>' +

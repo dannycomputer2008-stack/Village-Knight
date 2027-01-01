@@ -738,7 +738,7 @@ VK.VFX = (function () {
         var rx = topRx + (baseRx - topRx) * frac;
         var ry = topRy + (baseRy - topRy) * frac;
         // Slight inward concave droop to give soft draped tent silhouette (not straight rigid cone)
-        var bow = Math.sin(frac * Math.PI) * 14 * (0.3 + 0.7 * dropT);
+        var bow = Math.sin(frac * Math.PI) * 14 * (0.3 + 0.7 * pC);
         var cx = apexX + (c.tx - apexX) * frac + sway * frac * 0.35;
         var cy = apexY + (baseCy - apexY) * frac + Math.sin(frac * Math.PI) * 6;
         var x = cx + Math.cos(ang) * Math.max(6, rx - bow * 0.75);
