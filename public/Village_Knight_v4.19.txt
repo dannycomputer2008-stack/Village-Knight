@@ -1,0 +1,19 @@
+Village Knight v4.19 改动说明（2026-12-31）
+
+只做一个改动，其他不动（数值/技能/关卡流程/台词未动；台词本就没提
+Sylva 的笼子，无需改措辞）。
+
+森林关 Sylva 被困形式：笼子 -> 蛛网茧
+- 原来：Sylva 缩小关在铁笼里（prop_cage_sylva）。
+- 现在：被白色蛛丝缠成茧，从树枝垂一根细线吊在蜘蛛女王后面的半空之中，
+  轻轻摆动；Sylva 正常体积（入队同款 renderScale 1.56，约 98x112px），
+  脸看得清，蛛丝缠住躯干和腿，动不了，头顶 HELP 气泡保留。
+- 位置固定世界坐标（cageWorldX 不变），不随玩家移动；滚屏接近、
+  Boss 原地等待、救出入队流程全部不变。
+- 实现：zone2_forest.js 加 rescueStyle:"cocoon"；render.js 新增
+  drawCocoonProp（canvas 代码绘制蛛丝，无新增素材），drawCageProp 按
+  rescueStyle 分发。第一关 Aria 的笼子不变。
+
+测试：全部 JS node --check 通过；无头模拟森林关滚屏/Boss 停靠/救出后
+渲染无报错，Sylva 以 98x112 正常尺寸绘制、森林关不再画笼子；
+村庄关笼子照常绘制。手机真机画面待 Danny 确认。

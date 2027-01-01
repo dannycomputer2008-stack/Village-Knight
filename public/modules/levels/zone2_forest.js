@@ -28,7 +28,7 @@ VK.Levels.register("forest", {
   bossCounterUpgrade: "p_dispel",
   maxConcurrent: 2,
 
-  // Knight + Aria start together in Forest; Sylva joins after rescuing her cage
+  // Knight + Aria start together in Forest; Sylva joins after rescue from the cocoon
   partyStart: ["knight", "aria"],
   heroOrder: ["knight", "aria"],
   heroSlots: {
@@ -44,7 +44,9 @@ VK.Levels.register("forest", {
   ],
   bossSlot: { x: 356, y: 776 },
 
-  // Rescue cage anchored in Boss clearing (no floating oval shadow)
+  // v4.19: Sylva hangs in a spider-silk cocoon mid-air behind the Spider Queen
+  // (fixed world X, normal size; cageWorldX/cageGroundY kept as anchor fields)
+  rescueStyle: "cocoon",
   cagePropKey: "prop_cage_sylva",
   cageWorldX: 2126,
   cageGroundY: 760,

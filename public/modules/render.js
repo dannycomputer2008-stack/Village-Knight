@@ -146,8 +146,123 @@ VK.Render = (function () {
     ctx.restore();
   }
 
+  /* v4.19: Sylva wrapped in a spider-silk cocoon hanging mid-air behind the
+   * Spider Queen (forest only). Normal hero size, face visible, gentle sway.
+   * Silk is code-drawn; no new assets. */
+  function drawCocoonProp(state) {
+    if (state.cageRescued) return;
+    var screenX = Math.round(state.cageWorldX - state.cameraX);
+    if (screenX < -140 || screenX > state.level.canvasW + 140) return;
+    var meta = manifest.sprites["hero_sylva_idle"];
+    var img = sprites["hero_sylva_idle"];
+    if (!meta || !img) return;
+
+    var gy = state.cageGroundY;              // 760: ground line under the boss clearing
+    var feetY = gy - 180;                    // hanging in mid-air, feet well above ground
+    var pivotY = gy - 450;                   // thread anchor up in the branches
+    var sc = 1.56;                           // Sylva's normal in-party renderScale
+    var dw = Math.round(meta.width * sc);
+    var dh = Math.round(meta.height * sc);
+    var tilt = Math.sin(state.elapsed * 1.6) * 0.05;
+    var ly = feetY - pivotY;                 // local feet Y below pivot
+
+    ctx.save();
+    ctx.translate(screenX, pivotY);
+    ctx.rotate(tilt);
+
+    // Thin silk thread from the branches down to the cocoon
+    ctx.strokeStyle = "rgba(240, 244, 248, 0.9)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -pivotY);
+    ctx.lineTo(0, ly - dh + 6);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(190, 200, 214, 0.55)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(2, -pivotY);
+    ctx.lineTo(2, ly - dh + 10);
+    ctx.stroke();
+
+    var cx = 0;
+    var bodyCy = ly - dh * 0.42;
+    // Silk bundle behind her body
+    ctx.fillStyle = "rgba(238, 242, 246, 0.92)";
+    ctx.beginPath();
+    ctx.ellipse(cx, bodyCy, dw * 0.58, dh * 0.52, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(205, 214, 226, 0.85)";
+    ctx.beginPath();
+    ctx.ellipse(cx, ly - dh * 0.16, dw * 0.50, dh * 0.24, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sylva at normal size, fully opaque so her face reads clearly
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, Math.round(-dw * (meta.anchor_x / meta.width)),
+      Math.round(ly - dh * ((meta.anchor_y + 1) / meta.height)), dw, dh);
+
+    // Silk strands wrapped over torso and legs (face left clear)
+    ctx.strokeStyle = "rgba(246, 249, 252, 0.95)";
+    ctx.lineCap = "round";
+    var bands = [0.62, 0.50, 0.38, 0.26, 0.15];
+    for (var i = 0; i < bands.length; i++) {
+      var byy = ly - dh * bands[i];
+      ctx.lineWidth = 7 - i * 0.6;
+      ctx.beginPath();
+      ctx.moveTo(cx - dw * 0.52, byy + 4);
+      ctx.quadraticCurveTo(cx, byy + dh * 0.10, cx + dw * 0.52, byy - 3);
+      ctx.stroke();
+    }
+    // Diagonal cross-strands binding her in
+    ctx.strokeStyle = "rgba(228, 235, 242, 0.9)";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(cx - dw * 0.48, ly - dh * 0.66);
+    ctx.lineTo(cx + dw * 0.44, ly - dh * 0.20);
+    ctx.moveTo(cx + dw * 0.48, ly - dh * 0.62);
+    ctx.lineTo(cx - dw * 0.42, ly - dh * 0.16);
+    ctx.stroke();
+    // Cocoon tip below her feet
+    ctx.fillStyle = "rgba(238, 242, 246, 0.95)";
+    ctx.beginPath();
+    ctx.ellipse(cx, ly + 4, dw * 0.34, dh * 0.13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // HELP bubble above her head, following the sway
+    var headX = Math.round(screenX + Math.sin(tilt) * (feetY - dh - pivotY));
+    var bob = Math.sin(state.elapsed * 5.2) * 3.0;
+    var bx = headX;
+    var by = Math.round(feetY - dh - 24 + bob);
+    var label = tr((state.level.dialogs && state.level.dialogs.cageHelpKey) || "cage_help");
+    ctx.save();
+    ctx.font = "900 13px 'Trebuchet MS', sans-serif";
+    var tw = Math.max(58, ctx.measureText(label).width + 18);
+    var th = 26;
+    ctx.fillStyle = "#fff6e0";
+    ctx.strokeStyle = "#18131c";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(bx - tw / 2, by - th / 2, tw, th, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(bx - 5, by + th / 2 - 1);
+    ctx.lineTo(bx + 5, by + th / 2 - 1);
+    ctx.lineTo(bx, by + th / 2 + 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#c9382c";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, bx, by + 1);
+    ctx.restore();
+  }
+
   /* Iron cage nailed directly onto cobblestones — NO floating oval shadow */
   function drawCageProp(state) {
+    if (state.level.rescueStyle === "cocoon") { drawCocoonProp(state); return; }
     var propKey = state.level.cagePropKey;
     if (state.cageRescued || !propKey || !sprites[propKey]) return;
     var screenX = Math.round(state.cageWorldX - state.cameraX);
