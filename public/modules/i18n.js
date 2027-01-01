@@ -7,8 +7,7 @@ VK.I18N = (function () {
   var STRINGS = {
     zone_village: "VILLAGE",
     zone_forest: "FOREST",
-    version_tag: "v4.21",
-    auto_badge: "AUTO",
+    version_tag: "v4.22",
     wave_1: "WAVE 1 / 4",
     wave_2: "WAVE 2 / 4",
     wave_3: "WAVE 3 / 4",

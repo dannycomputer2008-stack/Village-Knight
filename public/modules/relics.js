@@ -355,22 +355,31 @@ VK.Relics = (function () {
       lastHealTime = state.elapsed;
       var heal = Math.max(1, Math.round(knight.maxHp * 0.02));
       knight.hp = Math.min(knight.maxHp, knight.hp + heal);
-      if (state.vfxEvents) state.vfxEvents.push({ type: "float_text", x: knight.x, y: knight.y - 62, text: "+" + heal, color: "#7fe3c4" });
+      if (state.vfxEvents) {
+        state.vfxEvents.push({ type: "relic_proc", style: "mend", x: knight.baseX, y: knight.baseY - 12 });
+        state.vfxEvents.push({ type: "floating_text", x: knight.baseX, y: knight.baseY - 148, text: "+" + heal, color: "#7fe3c4", scale: 1.0 });
+      }
     }
     if (has("thorned_aegis") && attacker && attacker.alive && incomingDmg > 0) {
       var refDmg = Math.max(1, Math.round(incomingDmg * 0.30));
       attacker.hp = Math.max(0, attacker.hp - refDmg);
-      if (state.vfxEvents) state.vfxEvents.push({ type: "float_text", x: attacker.x, y: attacker.y - 52, text: "-" + refDmg, color: "#ffbd59" });
+      if (attacker.hp <= 0 && attacker.alive) { attacker.alive = false; attacker.deathFade = 1.0; }
+      if (state.vfxEvents) {
+        state.vfxEvents.push({ type: "relic_proc", style: "thorns", x: knight.baseX + 24, y: knight.baseY - 12, dx: 55 });
+        state.vfxEvents.push({ type: "floating_text", x: attacker.baseX, y: attacker.baseY - (attacker.isBoss ? 156 : 92), text: "-" + refDmg, color: "#ffbd59", scale: 1.0 });
+      }
     }
   }
 
-  function onShieldBreak(shieldValue, state) {
+  function onShieldBreak(shieldValue, state, owner) {
     if (!has("shattering_ward") || !state || shieldValue <= 0) return;
     var burst = Math.max(1, Math.round(shieldValue * 0.60));
+    if (state.vfxEvents && owner) state.vfxEvents.push({ type: "relic_proc", style: "shatter", x: owner.baseX, y: owner.baseY - 12 });
     (state.enemies || []).forEach(function (e) {
       if (!e.alive) return;
       e.hp = Math.max(0, e.hp - burst);
-      if (state.vfxEvents) state.vfxEvents.push({ type: "float_text", x: e.x, y: e.y - 48, text: "-" + burst, color: "#ffe38f" });
+      if (e.hp <= 0 && e.alive) { e.alive = false; e.deathFade = 1.0; }
+      if (state.vfxEvents) state.vfxEvents.push({ type: "floating_text", x: e.baseX, y: e.baseY - (e.isBoss ? 156 : 92), text: "-" + burst, color: "#ffe38f", scale: 1.0 });
     });
   }
 
@@ -379,7 +388,11 @@ VK.Relics = (function () {
     var gain = Math.round(overhealAmount * 0.40);
     if (gain <= 0) return;
     var cap = Math.round(target.maxHp * 0.25);
-    target.shield = Math.min(cap, (target.shield || 0) + gain);
+    var before = target.shield || 0;
+    target.shield = Math.min(cap, before + gain);
+    if (target.shield > before && state && state.vfxEvents) {
+      state.vfxEvents.push({ type: "relic_proc", style: "overflow", x: target.baseX, y: target.baseY - 12 });
+    }
   }
 
   function onDispelSuccess(state) {
@@ -388,6 +401,10 @@ VK.Relics = (function () {
       if (!h.alive) return;
       var heal = Math.max(1, Math.round(h.maxHp * 0.06));
       h.hp = Math.min(h.maxHp, h.hp + heal);
+      if (state.vfxEvents) {
+        state.vfxEvents.push({ type: "relic_proc", style: "cleanse", x: h.baseX, y: h.baseY - 12 });
+        state.vfxEvents.push({ type: "floating_text", x: h.baseX, y: h.baseY - 148, text: "+" + heal, color: "#fff3b0", scale: 1.0 });
+      }
     });
   }
 

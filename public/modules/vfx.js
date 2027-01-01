@@ -33,6 +33,8 @@ VK.VFX = (function () {
   var skidTrails = [];
   var afterimages = [];
   var particles = [];
+  var holyWaves = [];
+  var bossDissolves = [];
   var embers = [];
   var marchDustCooldown = 0;
   var banner = { labelKey: null, text: "", timer: 0, maxTimer: 1.8 };
@@ -65,6 +67,8 @@ VK.VFX = (function () {
     skidTrails = [];
     afterimages = [];
     particles = [];
+    holyWaves = [];
+    bossDissolves = [];
     marchDustCooldown = 0;
     banner = { labelKey: null, text: "", timer: 0, maxTimer: 1.8 };
   }
@@ -254,6 +258,75 @@ VK.VFX = (function () {
           life: 0, maxLife: 0.55 + Math.random() * 0.4
         });
       }
+    } else if (ev.type === "renew_bloom") {
+      // v4.22 Renew: green rejuvenation motes/leaves rising around the target
+      for (var ri = 0; ri < 12; ri++) {
+        particles.push({
+          x: ev.x + (Math.random() - 0.5) * 44, y: ev.y - Math.random() * 18,
+          vx: (Math.random() - 0.5) * 16, vy: -(34 + Math.random() * 38),
+          size: ri % 3 === 0 ? 4 : 3, grav: -14,
+          color: ri % 3 === 0 ? "#b8f7a8" : (ri % 3 === 1 ? "#5fd66a" : "#2e9e4f"),
+          life: 0, maxLife: 0.75 + Math.random() * 0.35
+        });
+      }
+      healRings.push({ x: ev.x, y: ev.y, color: "#5fd66a", life: 0, maxLife: 0.7 });
+    } else if (ev.type === "pom_wave") {
+      // v4.22 Prayer of Mending: golden holy wave rolling out from Aria over the party
+      holyWaves.push({ x: ev.x, y: ev.y, life: 0, maxLife: 0.8 });
+      for (var pi = 0; pi < 16; pi++) {
+        var pang = (Math.PI * 2 * pi) / 16;
+        particles.push({
+          x: ev.x, y: ev.y, vx: Math.cos(pang) * 62, vy: Math.sin(pang) * 30 - 26,
+          size: 3, grav: -20, color: pi % 2 ? "#ffe38f" : "#fff6d8",
+          life: 0, maxLife: 0.55 + Math.random() * 0.25
+        });
+      }
+    } else if (ev.type === "shield_cast") {
+      // v4.22 Power Word: Shield cast: blue shards/sparkles snapping onto the target
+      for (var si2 = 0; si2 < 14; si2++) {
+        var sang = (Math.PI * 2 * si2) / 14;
+        particles.push({
+          x: ev.x + Math.cos(sang) * 40, y: ev.y - 34 + Math.sin(sang) * 44,
+          vx: -Math.cos(sang) * 46, vy: -Math.sin(sang) * 46,
+          size: 3, grav: 0, color: si2 % 2 ? "#9ce0ff" : "#e6f5ff",
+          life: 0, maxLife: 0.42
+        });
+      }
+      healRings.push({ x: ev.x, y: ev.y, color: "#9ce0ff", life: 0, maxLife: 0.6 });
+    } else if (ev.type === "relic_proc") {
+      // v4.22 passive relic trigger flashes (style: mend|thorns|shatter|overflow|cleanse)
+      var procColors = {
+        mend: ["#7fe3c4", "#c8ffe9"], thorns: ["#ff9d45", "#ff5b3e"],
+        shatter: ["#bfe6ff", "#ffffff"], overflow: ["#ffd94d", "#9ce0ff"],
+        cleanse: ["#fff3b0", "#ffffff"]
+      };
+      var pc = procColors[ev.style] || ["#ffffff", "#ffe38f"];
+      var pn = ev.style === "shatter" ? 26 : 12;
+      for (var qi = 0; qi < pn; qi++) {
+        var qang = Math.random() * Math.PI * 2;
+        var qspd = ev.style === "shatter" ? 70 + Math.random() * 110 : 26 + Math.random() * 46;
+        particles.push({
+          x: ev.x + (Math.random() - 0.5) * 20, y: ev.y - 34 + (Math.random() - 0.5) * 30,
+          vx: Math.cos(qang) * qspd + (ev.dx || 0), vy: Math.sin(qang) * qspd - (ev.style === "mend" || ev.style === "cleanse" ? 42 : 12),
+          size: qi % 3 === 0 ? 4 : 3, grav: ev.style === "shatter" ? 150 : -16,
+          color: pc[qi % 2], life: 0, maxLife: 0.5 + Math.random() * 0.3
+        });
+      }
+      if (ev.style === "shatter") shockwaves.push({ x: ev.x, y: ev.y, color: "#9ce0ff", maxRadius: 92, life: 0, maxLife: 0.46 });
+      if (ev.style === "overflow") healRings.push({ x: ev.x, y: ev.y, color: "#ffd94d", life: 0, maxLife: 0.6 });
+    } else if (ev.type === "boss_dissolve") {
+      // v4.22 Boss defeat: white flash burst, then black corruption particles rise & fade
+      bossDissolves.push({ x: ev.x, y: ev.y, w: ev.w || 130, h: ev.h || 170, life: 0, maxLife: ev.duration || 1.35, acc: 0 });
+      for (var bi = 0; bi < 22; bi++) {
+        var bang = Math.random() * Math.PI * 2;
+        particles.push({
+          x: ev.x + (Math.random() - 0.5) * 60, y: ev.y - 70 + (Math.random() - 0.5) * 90,
+          vx: Math.cos(bang) * 55, vy: Math.sin(bang) * 55 - 18,
+          size: 4, grav: 30, color: bi % 2 ? "#ffffff" : "#ffe8bd",
+          life: 0, maxLife: 0.34 + Math.random() * 0.18
+        });
+      }
+      shockwaves.push({ x: ev.x, y: ev.y, color: "#3a2a4a", maxRadius: 120, life: 0, maxLife: 0.6 });
     } else if (ev.type === "wave_banner") {
       banner = { labelKey: ev.labelKey || null, text: ev.label || "", timer: 1.75, maxTimer: 1.75 };
     }
@@ -310,6 +383,10 @@ VK.VFX = (function () {
         curseBursts.push({ x: p.tx, y: p.ty, color: "#ff7d26", life: 0, maxLife: 0.36 });
       } else if (p.life >= p.maxLife && p.style === "web_orb") {
         curseBursts.push({ x: p.tx, y: p.ty, color: "#e8f0fa", life: 0, maxLife: 0.34 });
+      } else if (p.life >= p.maxLife && p.style === "holy_orb") {
+        curseBursts.push({ x: p.tx, y: p.ty, color: "#ffe38f", life: 0, maxLife: 0.4 });
+      } else if (p.life >= p.maxLife && p.style === "arrow") {
+        crossSparks.push({ x: p.tx, y: p.ty, size: 15, life: 0, maxLife: 0.2 });
       }
     });
     projectiles = projectiles.filter(function (p) { return p.life < p.maxLife; });
@@ -320,6 +397,8 @@ VK.VFX = (function () {
     skidTrails.forEach(function (s) { s.life += dt; });
     skidTrails = skidTrails.filter(function (s) { return s.life < s.maxLife; });
 
+    holyWaves.forEach(function (w) { w.life += dt; });
+    holyWaves = holyWaves.filter(function (w) { return w.life < w.maxLife; });
     healRings.forEach(function (r) { r.life += dt; });
     healRings = healRings.filter(function (r) { return r.life < r.maxLife; });
     skyWebCanopies.forEach(function (c) { c.life += dt; });
@@ -353,7 +432,23 @@ VK.VFX = (function () {
     afterimages.forEach(function (a) { a.life += dt; });
     afterimages = afterimages.filter(function (a) { return a.life < a.maxLife; });
 
-    particles.forEach(function (p) { p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 120 * dt; });
+    bossDissolves.forEach(function (d) {
+      d.life += dt; d.acc += dt * 85;
+      while (d.acc >= 1) {
+        d.acc -= 1;
+        var fadeT = d.life / d.maxLife;
+        particles.push({
+          x: d.x + (Math.random() - 0.5) * d.w, y: d.y - Math.random() * d.h,
+          vx: (Math.random() - 0.5) * 22, vy: -(30 + Math.random() * 55),
+          size: Math.random() < 0.4 ? 5 : 3, grav: -26,
+          color: Math.random() < 0.55 ? "#17111f" : (Math.random() < 0.5 ? "#3a2a4a" : "#5e2a7c"),
+          life: 0, maxLife: 0.7 + Math.random() * 0.6
+        });
+        if (fadeT > 0.92) break;
+      }
+    });
+    bossDissolves = bossDissolves.filter(function (d) { return d.life < d.maxLife; });
+    particles.forEach(function (p) { p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.grav != null ? p.grav : 120) * dt; });
     particles = particles.filter(function (p) { return p.life < p.maxLife; });
 
     for (var i = 0; i < embers.length; i++) {
@@ -424,6 +519,22 @@ VK.VFX = (function () {
       var etag = "ENRAGED";
       ctx.strokeText(etag, footX, footY - drawH - 14);
       ctx.fillText(etag, footX, footY - drawH - 14);
+      ctx.restore();
+    }
+
+    // v4.22 Last-Stand Plate active (<30% HP): steel-blue guard chevrons pulse
+    if (unit.id === "knight" && unit.maxHp > 0 && (unit.hp / unit.maxHp) < 0.30 &&
+        window.VK && VK.Relics && VK.Relics.has && VK.Relics.has("last_stand_plate")) {
+      ctx.save();
+      var lp = 0.5 + 0.5 * Math.sin(state.elapsed * 6);
+      ctx.strokeStyle = "rgba(140, 190, 255, " + (0.55 + lp * 0.4).toFixed(3) + ")";
+      ctx.lineWidth = 3;
+      for (var li = 0; li < 2; li++) {
+        var ly = footY - drawH * 0.62 + li * 14;
+        ctx.beginPath();
+        ctx.moveTo(footX - 22, ly); ctx.lineTo(footX, ly + 10); ctx.lineTo(footX + 22, ly);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -888,6 +999,22 @@ VK.VFX = (function () {
       ctx.restore();
     });
 
+    holyWaves.forEach(function (w) {
+      var t = w.life / w.maxLife;
+      ctx.save();
+      for (var ri2 = 0; ri2 < 2; ri2++) {
+        var rt = t - ri2 * 0.18;
+        if (rt <= 0 || rt >= 1) continue;
+        ctx.globalAlpha = (1 - rt) * 0.9;
+        ctx.strokeStyle = ri2 === 0 ? "#ffe38f" : "#fff6d8";
+        ctx.lineWidth = 5 * (1 - rt * 0.5);
+        ctx.beginPath();
+        ctx.ellipse(w.x, w.y, 24 + rt * 190, 10 + rt * 62, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+
     healRings.forEach(function (r) {
       var t = r.life / r.maxLife;
       ctx.save();
@@ -936,6 +1063,30 @@ VK.VFX = (function () {
         ctx.beginPath();
         ctx.arc(x, y, 5, 0, Math.PI * 2);
         ctx.fill();
+      } else if (p.style === "arrow") {
+        var bt2 = Math.min(1, t + 0.02);
+        var nx = p.sx + (p.tx - p.sx) * bt2;
+        var ny = p.sy + (p.ty - p.sy) * bt2 - Math.sin(bt2 * Math.PI) * 34;
+        var ang2 = Math.atan2(ny - y, nx - x);
+        ctx.translate(x, y); ctx.rotate(ang2);
+        ctx.strokeStyle = "#8a5a2b"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(12, 0); ctx.stroke();
+        ctx.fillStyle = "#e8eef4";
+        ctx.beginPath(); ctx.moveTo(20, 0); ctx.lineTo(10, -4); ctx.lineTo(10, 4); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#5fd66a";
+        ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(-27, -6); ctx.lineTo(-24, 0); ctx.lineTo(-27, 6); ctx.closePath(); ctx.fill();
+      } else if (p.style === "holy_orb") {
+        for (var hi = 1; hi <= 5; hi++) {
+          var ht = Math.max(0, t - hi * 0.05);
+          var hx = p.sx + (p.tx - p.sx) * ht;
+          var hy = p.sy + (p.ty - p.sy) * ht - Math.sin(ht * Math.PI) * 34;
+          ctx.fillStyle = "rgba(255, 227, 143, " + (0.5 - hi * 0.09).toFixed(2) + ")";
+          ctx.beginPath(); ctx.arc(hx, hy, 9 - hi * 1.2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = "#ffe38f";
+        ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
       } else {
         ctx.fillStyle = "#ffe37d";
         ctx.beginPath();

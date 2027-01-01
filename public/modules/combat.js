@@ -107,6 +107,7 @@ VK.Combat = (function () {
       cageGroundY: level.cageGroundY,
       cageRescued: false,
       rescueTimer: 0,
+      bossDeathTimer: null,
       waveClearTimer: 0,
       victory: false,
       defeat: false,
@@ -507,7 +508,7 @@ VK.Combat = (function () {
       target.shield -= abs;
       amt -= abs;
       if (target.shield <= 0 && window.VK && VK.Relics && VK.Relics.onShieldBreak) {
-        VK.Relics.onShieldBreak(prevShield, state);
+        VK.Relics.onShieldBreak(prevShield, state, target);
       }
     }
     target.hp = Math.max(0, target.hp - amt);
@@ -631,6 +632,10 @@ VK.Combat = (function () {
     if (!target.alive) return 0;
     var actual = Math.min(target.maxHp - target.hp, Math.round(amount));
     target.hp += actual;
+    // v4.22: wire the existing Overflow Aegis hook (was never called)
+    if (amount > actual && window.VK && VK.Relics && VK.Relics.onOverheal) {
+      VK.Relics.onOverheal(target, Math.round(amount) - actual, state);
+    }
     state.vfxEvents.push({ type: "heal_ring", x: target.baseX, y: target.baseY - 12, color: "#8ef5a8" });
     state.vfxEvents.push({ type: "floating_text", x: target.baseX, y: headFloatY(target, 0), text: "+" + Math.max(actual, Math.round(amount)), color: "#8ef5a8", scale: 1.05 });
     return actual;
@@ -661,7 +666,8 @@ VK.Combat = (function () {
     if (Math.abs(unit.shakeX) < 0.1) unit.shakeX = 0;
 
     if (!unit.alive) {
-      unit.deathFade = Math.max(0, unit.deathFade - dt * 1.25);
+      // v4.22: Boss corpse fades over the 1.35s dissolve; mobs keep the fast fade
+      unit.deathFade = Math.max(0, unit.deathFade - (unit.isBoss ? dt / 1.35 : dt * 1.25));
       return;
     }
 
@@ -762,11 +768,32 @@ VK.Combat = (function () {
     var aliveRealBoss = aliveEnemies.some(function (e) { return e.isBoss; });
     if (!aliveEnemies.length || (level.waves[state.waveIndex].isBoss && !aliveRealBoss)) {
       if (level.waves[state.waveIndex].isBoss && !aliveRealBoss) {
-        aliveEnemies.forEach(function (m) {
-          m.alive = false;
-          m.deathFade = 0;
-          state.vfxEvents.push({ type: "death_burst", x: m.baseX, y: m.baseY - 28, isBoss: false });
-        });
+        // v4.22 Boss defeat dissolve (~1.35s) before rescue/chest; normal kill & GM kill-all both land here
+        if (state.bossDeathTimer == null) {
+          state.bossDeathTimer = 1.35;
+          var deadBoss = state.enemies.find(function (e) { return e.isBoss; });
+          if (deadBoss) {
+            deadBoss.deathFade = Math.max(deadBoss.deathFade, 0.98);
+            deadBoss.hitFlash = HIT_FLASH_DURATION;
+            state.screenShake = Math.max(state.screenShake, 9.0);
+            state.vfxEvents.push({ type: "boss_dissolve", x: deadBoss.baseX, y: deadBoss.baseY, w: 140, h: 190, duration: 1.35 });
+          }
+          aliveEnemies.forEach(function (m) {
+            m.alive = false;
+            m.deathFade = 0;
+            state.vfxEvents.push({ type: "death_burst", x: m.baseX, y: m.baseY - 28, isBoss: false });
+          });
+          return;
+        }
+        if (state.bossDeathTimer > 0) {
+          state.bossDeathTimer -= dt;
+          var dyingBoss = state.enemies.find(function (e) { return e.isBoss; });
+          if (dyingBoss) {
+            dyingBoss.shakeX = Math.sin(state.elapsed * 55) * 4 * Math.max(0, state.bossDeathTimer / 1.35);
+            if (state.bossDeathTimer > 1.12) dyingBoss.hitFlash = HIT_FLASH_DURATION;
+          }
+          if (state.bossDeathTimer > 0) return;
+        }
       }
       if (state.waveIndex < level.waves.length - 1) {
         state.waveClearTimer += dt;
@@ -802,7 +829,12 @@ VK.Combat = (function () {
         var target = pickEnemyTarget(state);
         if (!target) return;
         triggerAttackAnim(hero, target, 0.24);
-        applyDamage(state, hero, target, 1.0, "slash");
+        if (hero.id === "sylva") {
+          state.vfxEvents.push({ type: "projectile", style: "arrow", sx: hero.baseX + 26, sy: hero.baseY - 66, tx: target.baseX - 8, ty: target.baseY - (target.isBoss ? 84 : 52) });
+          applyDamage(state, hero, target, 1.0, "arrow");
+        } else {
+          applyDamage(state, hero, target, 1.0, "slash");
+        }
       }
     });
 
@@ -987,7 +1019,7 @@ VK.Combat = (function () {
         if (e.alive) {
           e.hp = 0;
           e.alive = false;
-          e.deathFade = 0.05;
+          e.deathFade = e.isBoss ? 1.0 : 0.05; // v4.22: boss still plays the dissolve
           state.vfxEvents.push({ type: "death_burst", x: e.baseX, y: e.baseY - (e.isBoss ? 64 : 32), isBoss: !!e.isBoss });
         }
       });

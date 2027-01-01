@@ -1,0 +1,20 @@
+Village Knight v4.22
+====================
+1. Sylva cocoon: back to solid-white wrapping (v4.20 look) but with narrower silk strips.
+   Head exposed, vertical thread, face toward player. (v4.21 see-through net removed.)
+2. Removed the yellow AUTO status badge (green dot + AUTO) from the bottom-right HUD.
+3. Active skill VFX completed (all in vfx.js, skills only trigger):
+   - Aria Heal: golden holy orb flies to target. Prayer of Mending: golden wave over party.
+   - Power Word: Shield: blue sparkles snap onto target (bubble/bar unchanged).
+   - Renew: green rejuvenation motes rise around target each tick.
+   - Sylva normal attack: real arrow projectile (was a slash arc).
+   - Knight slash / Aria Dispel / Boss skills already had distinct VFX, unchanged.
+4. Passive relic trigger VFX: Mending Guard teal mend sparkles, Thorned Aegis orange thorn burst,
+   Shattering Ward blue shard explosion + shockwave, Overflow Aegis gold pulse,
+   Cleansing Light white-gold sparkles + heal numbers, Last-Stand Plate blue chevrons while active.
+   Fixes: relic float_text typo (numbers never showed), Overflow hook was never called (now wired),
+   thorns/shatter kills now register death. Sylva relics (Piercing/Deadeye/Venom) have no combat
+   hooks yet, so no trigger VFX until their mechanics exist.
+5. Boss defeat dissolve (all bosses, normal kill and GM kill-all): white flash + shake,
+   black corruption particles rise as the boss fades over ~1.35s, then rescue/chest as before.
+No balance/skill/CD/dialogue changes besides the two dead-hook fixes above.

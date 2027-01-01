@@ -15,6 +15,7 @@ VK.Skills = (function () {
       if ((hero.pom || 0) > 0 && (hero.pomT || 0) <= 0) {
         hero.pomT = 6.0;
         VK.Combat.triggerAttackAnim(hero, hero, 0.32);
+        state.vfxEvents.push({ type: "pom_wave", x: hero.baseX, y: hero.baseY - 12 });
         aliveHeroes.forEach(function (h) {
           VK.Combat.applyHeal(state, hero, h, hero.pom);
         });
@@ -26,7 +27,7 @@ VK.Skills = (function () {
         var sTarget = aliveHeroes.slice().sort(function (a, b) { return (a.hp / a.maxHp) - (b.hp / b.maxHp); })[0];
         if (sTarget) {
           sTarget.shield = Math.max(sTarget.shield || 0, Math.round(hero.shieldAmt));
-          state.vfxEvents.push({ type: "heal_ring", x: sTarget.baseX, y: sTarget.baseY - 12, color: "#9ce0ff" });
+          state.vfxEvents.push({ type: "shield_cast", x: sTarget.baseX, y: sTarget.baseY - 12 });
           return true;
         }
       }
@@ -36,6 +37,7 @@ VK.Skills = (function () {
       })[0];
       if (!wounded || wounded.hp >= wounded.maxHp) return false;
       VK.Combat.triggerAttackAnim(hero, wounded, 0.34);
+      state.vfxEvents.push({ type: "projectile", style: "holy_orb", sx: hero.baseX + 22, sy: hero.baseY - 78, tx: wounded.baseX, ty: wounded.baseY - 52 });
       VK.Combat.applyHeal(state, hero, wounded, hero.heal || 55);
       return true;
     }
@@ -231,6 +233,7 @@ VK.Skills = (function () {
     })[0];
     if (target && target.hp < target.maxHp) {
       aria.lastRenewTargetId = target.id;
+      state.vfxEvents.push({ type: "renew_bloom", x: target.baseX, y: target.baseY - 12 });
       VK.Combat.applyHeal(state, aria, target, aria.renew);
       return true;
     }

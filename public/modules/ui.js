@@ -172,7 +172,6 @@ VK.UI = (function () {
     refs.lvBadge = document.getElementById("vk-lv-badge");
     refs.xpFill = document.getElementById("vk-xp-fill");
     refs.xpText = document.getElementById("vk-xp-text");
-    refs.autoText = document.getElementById("vk-auto-text");
     refs.btnPause = document.getElementById("vk-btn-pause");
     refs.btnSound = document.getElementById("vk-btn-sound");
     refs.heroTray = document.getElementById("vk-hero-tray");
@@ -185,7 +184,6 @@ VK.UI = (function () {
     renderedHeroIds = "";
     renderedModalKey = "";
     if (refs.versionTag) refs.versionTag.textContent = tr("version_tag");
-    if (refs.autoText) refs.autoText.textContent = tr("auto_badge");
     refs.btnPause.title = tr("pause_title");
     refs.btnSound.title = tr("sound_title");
 

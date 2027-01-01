@@ -146,10 +146,9 @@ VK.Render = (function () {
     ctx.restore();
   }
 
-  /* v4.21: Sylva wrapped in a thin spider-silk net, only her head exposed,
+  /* v4.22: Sylva wrapped solid white in narrow silk strips, only her head exposed,
    * hanging mid-air behind the Spider Queen on a vertical silk thread.
-   * Dedicated sprite prop_sylva_cocoon (head from hero_sylva_idle,
-   * body faintly visible through the net); normal hero size, face toward player. */
+   * Dedicated sprite prop_sylva_cocoon; normal hero size, face toward player. */
   function drawCocoonProp(state) {
     if (state.cageRescued) return;
     var screenX = Math.round(state.cageWorldX - state.cameraX);

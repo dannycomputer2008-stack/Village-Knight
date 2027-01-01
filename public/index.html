@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Village Knight — Village (v4.21)</title>
+  <title>Village Knight — Village (v4.22)</title>
   <style>
     :root {
       --bg-outer: #110d16;
@@ -279,21 +279,6 @@
     }
 
 
-    .vk-auto-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 2px 9px;
-      font-size: 11px;
-      font-weight: 900;
-      letter-spacing: 0.14em;
-      color: #18131c;
-      background: linear-gradient(180deg, #ffe08a 0%, #e5a93c 100%);
-      border: 1px solid #6b4714;
-      border-radius: 999px;
-    }
-
-    .vk-auto-dot { width: 6px; height: 6px; border-radius: 50%; background: #239644; }
 
     #vk-hero-tray {
       display: grid;
@@ -583,14 +568,14 @@
   </style>
 </head>
 <body>
-  <main class="vk-stage" aria-label="Village Knight Village v4.21">
+  <main class="vk-stage" aria-label="Village Knight Village v4.22">
     <canvas id="vk-canvas" width="540" height="960"></canvas>
 
     <header class="vk-top-hud">
       <div class="vk-top-row">
         <div class="vk-title-group">
           <h1 id="vk-zone-title">VILLAGE</h1>
-          <span id="vk-version-tag">v4.21</span>
+          <span id="vk-version-tag">v4.22</span>
           <span id="vk-wave-label">WAVE 1 / 4</span>
         </div>
         <div class="vk-top-actions">
@@ -621,7 +606,6 @@
           <div class="vk-xp-track"><div id="vk-xp-fill"></div></div>
           <span id="vk-xp-text">0 / 30</span>
         </div>
-        <div class="vk-auto-badge"><span class="vk-auto-dot"></span><span id="vk-auto-text">AUTO</span></div>
       </div>
       <div id="vk-hero-tray"></div>
     </footer>
@@ -645,7 +629,7 @@
 
     <div id="vk-title-screen" class="vk-title-screen on" role="region" aria-label="Title screen">
       <div class="vk-title-main">VILLAGE<br/>KNIGHT</div>
-      <div class="vk-title-ver">v4.21</div>
+      <div class="vk-title-ver">v4.22</div>
       <button id="vk-btn-play" class="vk-cta-btn" type="button">PLAY</button>
     </div>
 
