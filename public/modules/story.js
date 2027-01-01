@@ -86,7 +86,7 @@ VK.Story = (function () {
         if (emb) emb.style.display = "none";
         if (refs.portrait) {
           refs.portrait.style.display = "block";
-          refs.portrait.src = pMeta.file;
+          refs.portrait.src = (window.VK_ASSET_DATA && window.VK_ASSET_DATA[pMeta.file]) || pMeta.file;
           refs.portrait.alt = sp.name;
         }
       }

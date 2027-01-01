@@ -7,7 +7,7 @@
       var img = new Image();
       img.onload = function () { resolve(img); };
       img.onerror = function () { reject(new Error("Failed to load image: " + src)); };
-      img.src = src;
+      img.src = (window.VK_ASSET_DATA && window.VK_ASSET_DATA[src]) || src;
     });
   }
 
