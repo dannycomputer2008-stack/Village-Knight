@@ -390,8 +390,8 @@
           VK.GM.init({
             jumpLevel: gmJumpLevel,
             levelUp: function () {
-              state.pendingLevels = (state.pendingLevels || 0) + 1;
-              state.playerLevel += 1;
+              state.pendingLevels = (state.pendingLevels || 0) + 10;
+              state.playerLevel += 10;
               VK.Combat.openLevelUpModal(state);
               VK.UI.update(state);
             },

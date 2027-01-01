@@ -146,10 +146,10 @@ VK.Render = (function () {
     ctx.restore();
   }
 
-  /* v4.20: Sylva mummy-wrapped in spider silk, only her head exposed,
+  /* v4.21: Sylva wrapped in a thin spider-silk net, only her head exposed,
    * hanging mid-air behind the Spider Queen on a vertical silk thread.
    * Dedicated sprite prop_sylva_cocoon (head from hero_sylva_idle,
-   * silk body synthesized to match); normal hero size, face toward player. */
+   * body faintly visible through the net); normal hero size, face toward player. */
   function drawCocoonProp(state) {
     if (state.cageRescued) return;
     var screenX = Math.round(state.cageWorldX - state.cameraX);
@@ -352,7 +352,7 @@ VK.Render = (function () {
 
     if (VK.VFX) VK.VFX.renderUnitOverlay(ctx, unit, state, footX, footY, drawH);
 
-    /* v4.20: Aria's absorb shield bubble — visible while shield > 0 */
+    /* v4.21: Aria's absorb shield bubble — visible while shield > 0 */
     if (unit.alive && unit.team === "hero" && (unit.shield || 0) > 0) {
       var pulse = 0.5 + 0.5 * Math.sin(state.elapsed * 4.2);
       var brx = drawW * 0.62, bry = drawH * 0.58;

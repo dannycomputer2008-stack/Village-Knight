@@ -123,7 +123,7 @@ VK.GM = (function () {
     }));
 
     // 4. Instant Level Up button
-    card.appendChild(makeAction("vk-gm-levelup", "▲ LEVEL UP (+1)", "#ffd97a", function () {
+    card.appendChild(makeAction("vk-gm-levelup", "▲ LEVEL UP (+10)", "#ffd97a", function () {
       if (hooks && hooks.levelUp) hooks.levelUp();
       close();
     }));
