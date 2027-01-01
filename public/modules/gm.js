@@ -1,4 +1,4 @@
-/* VK.GM - Standalone GM Debug Menu (v4.16)
+/* VK.GM - Standalone GM Debug Menu (v4.17)
  * Flip VK.GM_ENABLED = false for production release to completely disable entry.
  */
 window.VK = window.VK || {};
@@ -165,7 +165,7 @@ VK.GM = (function () {
     var verEl = document.getElementById("vk-version-tag");
     if (!verEl) return;
     verEl.style.cursor = "pointer";
-    verEl.title = "v4.16";
+    verEl.title = "v4.17";
     verEl.addEventListener("click", function () {
       var now = Date.now();
       if (now - lastTapMs > 1800) tapCount = 0;

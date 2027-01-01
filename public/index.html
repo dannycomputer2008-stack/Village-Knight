@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Village Knight — Village (v4.16)</title>
+  <title>Village Knight — Village (v4.17)</title>
   <style>
     :root {
       --bg-outer: #110d16;
@@ -25,8 +25,9 @@
       color: var(--ivory);
       font-family: "Trebuchet MS", system-ui, sans-serif;
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: center;
       overflow: hidden;
     }
@@ -34,7 +35,9 @@
     .vk-stage {
       position: relative;
       width: min(100vw, 56.25vh);
+      width: min(100vw, 56.25dvh);
       height: min(100vh, 177.78vw);
+      height: min(100dvh, 177.78vw);
       aspect-ratio: 9 / 16;
       image-rendering: pixelated;
       image-rendering: crisp-edges;
@@ -181,7 +184,7 @@
     #vk-xp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #b87c1e 0%, #faca5c 65%, #fff0a8 100%); transition: width 0.14s ease-out; }
     #vk-xp-text { font-size: 9px; font-weight: 700; color: #e6d7be; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-    /* v4.16 Level-Up Modal (exact v3.0 UPGRADES.knight 3-card picker) */
+    /* v4.17 Level-Up Modal (exact v3.0 UPGRADES.knight 3-card picker) */
     .vk-modal {
       position: absolute;
       inset: 0;
@@ -331,7 +334,7 @@
     .vk-hp-fill { background: linear-gradient(90deg, #2d964b 0%, var(--hp-hero) 100%); }
     .vk-mp-fill { background: linear-gradient(90deg, #2568c4 0%, var(--mp-hero) 100%); }
 
-    /* v4.16 Title Screen */
+    /* v4.17 Title Screen */
     .vk-title-screen {
       position: absolute;
       inset: 0;
@@ -381,7 +384,7 @@
     }
     .vk-cta-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
 
-    /* v4.16 Reusable Bottom Story Dialogue Box */
+    /* v4.17 Reusable Bottom Story Dialogue Box */
     .vk-story-box {
       position: absolute;
       left: 10px;
@@ -465,7 +468,7 @@
       animation: vkPulseHint 1.3s ease-in-out infinite;
     }
 
-    /* v4.16 Ending Screen */
+    /* v4.17 Ending Screen */
     .vk-ending-screen {
       position: absolute;
       inset: 0;
@@ -495,7 +498,7 @@
     }
 
 
-    /* v4.16 Boss Treasure Chest Golden Relic Picker */
+    /* v4.17 Boss Treasure Chest Golden Relic Picker */
     .vk-relic-panel {
       background: linear-gradient(180deg, #2d1f14 0%, #1c1311 100%) !important;
       border: 2px solid #faca5c !important;
@@ -579,14 +582,14 @@
   </style>
 </head>
 <body>
-  <main class="vk-stage" aria-label="Village Knight Village v4.16">
+  <main class="vk-stage" aria-label="Village Knight Village v4.17">
     <canvas id="vk-canvas" width="540" height="960"></canvas>
 
     <header class="vk-top-hud">
       <div class="vk-top-row">
         <div class="vk-title-group">
           <h1 id="vk-zone-title">VILLAGE</h1>
-          <span id="vk-version-tag">v4.16</span>
+          <span id="vk-version-tag">v4.17</span>
           <span id="vk-wave-label">WAVE 1 / 4</span>
         </div>
         <div class="vk-top-actions">
@@ -641,7 +644,7 @@
 
     <div id="vk-title-screen" class="vk-title-screen on" role="region" aria-label="Title screen">
       <div class="vk-title-main">VILLAGE<br/>KNIGHT</div>
-      <div class="vk-title-ver">v4.16 · Palace</div>
+      <div class="vk-title-ver">v4.17</div>
       <button id="vk-btn-play" class="vk-cta-btn" type="button">PLAY</button>
     </div>
 

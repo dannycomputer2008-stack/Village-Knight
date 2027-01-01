@@ -31,6 +31,15 @@ VK.Story = (function () {
         advance();
       });
     }
+    /* v4.17: click anywhere on stage advances dialogue; UI controls excluded */
+    var stageEl = document.querySelector(".vk-stage");
+    if (stageEl) {
+      stageEl.addEventListener("click", function (ev) {
+        if (!activeScene) return;
+        if (ev.target && ev.target.closest("button, #vk-version-tag, #vk-story-box, .vk-modal, #vk-gm-modal")) return;
+        advance();
+      });
+    }
     if (refs.skipBtn) {
       refs.skipBtn.addEventListener("click", function (ev) {
         ev.stopPropagation();

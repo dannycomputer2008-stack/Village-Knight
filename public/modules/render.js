@@ -289,7 +289,7 @@ VK.Render = (function () {
     }
   }
 
-  /* v4.16: Boss waits in place beside the cage; visible while scrolling in, before boss wave spawns */
+  /* v4.17: Boss waits in place beside the cage; visible while scrolling in, before boss wave spawns */
   function drawWaitingBoss(state) {
     var level = state.level;
     var bossWave = level.waves[level.waves.length - 1];

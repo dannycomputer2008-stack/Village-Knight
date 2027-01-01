@@ -690,7 +690,7 @@ VK.VFX = (function () {
     // v4.13 Fix #3: 3D frustum/tent-shaped soft draped rope canopy (narrow apex, wide elliptical base)
     skyWebCanopies.forEach(function (c) {
       var fade = c.life > c.maxLife - 0.35 ? Math.max(0, (c.maxLife - c.life) / 0.35) : 1.0;
-      /* v4.16 Sky Web 4 stages: A shoot up (0-0.35s) B column falls (0.35-0.75s)
+      /* v4.17 Sky Web 4 stages: A shoot up (0-0.35s) B column falls (0.35-0.75s)
          C opens/expands (0.75-1.15s) D tent canopy (1.15s-end). Mechanics unchanged. */
       if (c.life < 0.35) {
         var pA = c.life / 0.35;

@@ -24,7 +24,7 @@ VK.UI = (function () {
       var Ctor = window.AudioContext || window.webkitAudioContext;
       audioCtx = new Ctor();
     }
-    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(function () {});
+    if (audioCtx && (audioCtx.state === "suspended" || audioCtx.state === "interrupted")) audioCtx.resume().catch(function () {});
   }
 
   function tone(freq, endFreq, dur, type, vol) {
@@ -238,6 +238,7 @@ VK.UI = (function () {
   return {
     init: init,
     update: update,
-    playSfx: playSfx
+    playSfx: playSfx,
+    unlockAudio: ensureAudio
   };
 })();

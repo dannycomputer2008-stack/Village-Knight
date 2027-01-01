@@ -208,11 +208,13 @@
 
         if (playBtn) {
           playBtn.addEventListener("click", function () {
+            if (window.VK && VK.UI && VK.UI.unlockAudio) VK.UI.unlockAudio();
             beginOpening();
           });
         }
         if (replayBtn) {
           replayBtn.addEventListener("click", function () {
+            if (window.VK && VK.UI && VK.UI.unlockAudio) VK.UI.unlockAudio();
             resetRun(false);
           });
         }

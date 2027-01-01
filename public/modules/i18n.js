@@ -1,4 +1,4 @@
-/* VK.I18N - v4.16 English-only UI string table */
+/* VK.I18N - v4.17 English-only UI string table */
 window.VK = window.VK || {};
 
 VK.I18N = (function () {
@@ -7,7 +7,7 @@ VK.I18N = (function () {
   var STRINGS = {
     zone_village: "VILLAGE",
     zone_forest: "FOREST",
-    version_tag: "v4.16",
+    version_tag: "v4.17",
     auto_badge: "AUTO",
     wave_1: "WAVE 1 / 4",
     wave_2: "WAVE 2 / 4",

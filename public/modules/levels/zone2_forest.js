@@ -1,8 +1,8 @@
-/* Forest — Self-contained level definition (v4.16) */
+/* Forest — Self-contained level definition (v4.17) */
 window.VK = window.VK || {};
 
 VK.Levels.register("forest", {
-  version: "v4.16",
+  version: "v4.17",
   zoneId: 2,
   nameKey: "zone_forest",
   canvasW: 540,

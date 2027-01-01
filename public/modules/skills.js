@@ -180,9 +180,10 @@ VK.Skills = (function () {
     return false;
   }
 
-  /* v4.14 Passive Dispel: triggers 0.5s after party CC EVEN if Aria herself is webbed/stunned/feared (CD 6.0s) */
+  /* v4.17 Passive Dispel: web waits for Sky Web animation to finish (1.15s), other CC 0.5s EVEN if Aria herself is webbed/stunned/feared (CD 6.0s) */
   function tickAriaPassiveDispel(state, aria, aliveHeroes, dt) {
     if (!aria || !aria.alive) return false;
+    var hasWeb = aliveHeroes.some(function (h) { return h.webTimer > 0; });
     var hasCc = aliveHeroes.some(function (h) {
       return h.webTimer > 0 || h.stunTimer > 0 || h.fearTimer > 0;
     });
@@ -191,7 +192,8 @@ VK.Skills = (function () {
       return false;
     }
     if ((aria.dispelDelay || 0) <= 0) {
-      aria.dispelDelay = 0.5;
+      /* v4.17: web dispel waits for full Sky Web animation (vfx stages A-D, net fully open at 1.15s); other CC keeps 0.5s */
+      aria.dispelDelay = hasWeb ? 1.15 : 0.5;
       return false;
     }
     aria.dispelDelay -= dt;
@@ -218,7 +220,7 @@ VK.Skills = (function () {
     return false;
   }
 
-  /* v4.16 Aria Renew: heals the alive party member with the LOWEST hp/maxHp (including Aria herself) every 1.0s */
+  /* v4.17 Aria Renew: heals the alive party member with the LOWEST hp/maxHp (including Aria herself) every 1.0s */
   function tickAriaRenew(state, aria, aliveHeroes, dt) {
     if (!aria || !aria.alive || !((aria.renew || 0) > 0)) return false;
     aria.renewAccum = (aria.renewAccum || 0) + dt;
