@@ -94,13 +94,14 @@ VK.UI = (function () {
         '</div>' +
         '<div class="vk-hero-meta">' +
           '<div class="vk-hero-name">' + tr("hero_" + h.id) + '</div>' +
-          '<div class="vk-bar vk-hp-bar"><div class="vk-bar-fill vk-hp-fill" data-hp="' + h.id + '"></div></div>' +
+          '<div class="vk-bar vk-hp-bar"><div class="vk-bar-fill vk-hp-fill" data-hp="' + h.id + '"></div><div class="vk-shield-fill" data-shield="' + h.id + '"></div></div>' +
           '<div class="vk-bar vk-mp-bar"><div class="vk-bar-fill vk-mp-fill" data-mp="' + h.id + '"></div></div>' +
         '</div>';
       refs.heroTray.appendChild(card);
       refs.heroCards[h.id] = {
         card: card,
         hpFill: card.querySelector("[data-hp]"),
+        shieldFill: card.querySelector("[data-shield]"),
         mpFill: card.querySelector("[data-mp]")
       };
     });
@@ -248,7 +249,14 @@ VK.UI = (function () {
       var ui = refs.heroCards[h.id];
       if (!ui) return;
       ui.card.classList.toggle("is-down", !h.alive);
-      ui.hpFill.style.width = Math.max(0, Math.min(100, (h.hp / h.maxHp) * 100)).toFixed(1) + "%";
+      var hpPct = Math.max(0, Math.min(100, (h.hp / h.maxHp) * 100));
+      ui.hpFill.style.width = hpPct.toFixed(1) + "%";
+      if (ui.shieldFill) {
+        var shPct = Math.max(0, Math.min(100 - hpPct, ((h.shield || 0) / h.maxHp) * 100));
+        ui.shieldFill.style.left = hpPct.toFixed(1) + "%";
+        ui.shieldFill.style.width = shPct.toFixed(1) + "%";
+        ui.shieldFill.style.display = shPct > 0.1 ? "block" : "none";
+      }
       ui.mpFill.style.width = Math.max(0, Math.min(100, (h.mp / h.maxMp) * 100)).toFixed(1) + "%";
     });
 

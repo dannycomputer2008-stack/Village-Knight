@@ -44,7 +44,7 @@ VK.Levels.register("forest", {
   ],
   bossSlot: { x: 356, y: 776 },
 
-  // v4.19: Sylva hangs in a spider-silk cocoon mid-air behind the Spider Queen
+  // v4.20: Sylva hangs in a spider-silk cocoon mid-air behind the Spider Queen
   // (fixed world X, normal size; cageWorldX/cageGroundY kept as anchor fields)
   rescueStyle: "cocoon",
   cagePropKey: "prop_cage_sylva",

@@ -614,6 +614,18 @@
       "pose": "idle",
       "unit": "prop_cage_sylva"
     },
+    "prop_sylva_cocoon": {
+      "width": 50,
+      "height": 88,
+      "anchor_x": 25,
+      "anchor_y": 87,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/prop_sylva_cocoon.png",
+      "role": "prop",
+      "subtype": "cocoon",
+      "pose": "idle",
+      "unit": "prop_sylva_cocoon"
+    },
     "hero_aria_walk1": {
       "width": 72,
       "height": 78,

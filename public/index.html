@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Village Knight — Village (v4.19)</title>
+  <title>Village Knight — Village (v4.20)</title>
   <style>
     :root {
       --bg-outer: #110d16;
@@ -328,7 +328,8 @@
     .vk-hero-meta { flex: 1; display: flex; flex-direction: column; gap: 3px; }
     .vk-hero-name { font-size: 11px; font-weight: 800; color: var(--ivory); }
 
-    .vk-bar { width: 100%; height: 5px; background: #120d16; border-radius: 2px; overflow: hidden; }
+    .vk-bar { position: relative; width: 100%; height: 5px; background: #120d16; border-radius: 2px; overflow: hidden; }
+    .vk-shield-fill { position: absolute; top: 0; height: 100%; width: 0; display: none; background: linear-gradient(90deg, #cfe9ff 0%, #8fd0ff 100%); box-shadow: inset 0 0 2px rgba(255,255,255,0.9); transition: left 0.14s ease-out, width 0.14s ease-out; }
     .vk-mp-bar { height: 4px; }
     .vk-bar-fill { height: 100%; width: 100%; transition: width 0.14s ease-out; }
     .vk-hp-fill { background: linear-gradient(90deg, #2d964b 0%, var(--hp-hero) 100%); }
@@ -582,14 +583,14 @@
   </style>
 </head>
 <body>
-  <main class="vk-stage" aria-label="Village Knight Village v4.19">
+  <main class="vk-stage" aria-label="Village Knight Village v4.20">
     <canvas id="vk-canvas" width="540" height="960"></canvas>
 
     <header class="vk-top-hud">
       <div class="vk-top-row">
         <div class="vk-title-group">
           <h1 id="vk-zone-title">VILLAGE</h1>
-          <span id="vk-version-tag">v4.19</span>
+          <span id="vk-version-tag">v4.20</span>
           <span id="vk-wave-label">WAVE 1 / 4</span>
         </div>
         <div class="vk-top-actions">
@@ -644,7 +645,7 @@
 
     <div id="vk-title-screen" class="vk-title-screen on" role="region" aria-label="Title screen">
       <div class="vk-title-main">VILLAGE<br/>KNIGHT</div>
-      <div class="vk-title-ver">v4.19</div>
+      <div class="vk-title-ver">v4.20</div>
       <button id="vk-btn-play" class="vk-cta-btn" type="button">PLAY</button>
     </div>
 
