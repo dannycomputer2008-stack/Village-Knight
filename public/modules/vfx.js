@@ -298,10 +298,11 @@ VK.VFX = (function () {
       var procColors = {
         mend: ["#7fe3c4", "#c8ffe9"], thorns: ["#ff9d45", "#ff5b3e"],
         shatter: ["#bfe6ff", "#ffffff"], overflow: ["#ffd94d", "#9ce0ff"],
-        cleanse: ["#fff3b0", "#ffffff"]
+        cleanse: ["#fff3b0", "#ffffff"], deadeye: ["#ffd94d", "#fff6d8"],
+        venom: ["#7ee787", "#2e9e4f"], venom_stack: ["#7ee787", "#b8f7a8"]
       };
       var pc = procColors[ev.style] || ["#ffffff", "#ffe38f"];
-      var pn = ev.style === "shatter" ? 26 : 12;
+      var pn = ev.style === "shatter" ? 26 : (ev.style === "venom" ? 24 : (ev.style === "venom_stack" ? 5 : 12));
       for (var qi = 0; qi < pn; qi++) {
         var qang = Math.random() * Math.PI * 2;
         var qspd = ev.style === "shatter" ? 70 + Math.random() * 110 : 26 + Math.random() * 46;
@@ -313,6 +314,8 @@ VK.VFX = (function () {
         });
       }
       if (ev.style === "shatter") shockwaves.push({ x: ev.x, y: ev.y, color: "#9ce0ff", maxRadius: 92, life: 0, maxLife: 0.46 });
+      if (ev.style === "venom") shockwaves.push({ x: ev.x, y: ev.y, color: "#5fd66a", maxRadius: 78, life: 0, maxLife: 0.46 });
+      if (ev.style === "deadeye") healRings.push({ x: ev.x, y: ev.y, color: "#ffd94d", life: 0, maxLife: 0.6 });
       if (ev.style === "overflow") healRings.push({ x: ev.x, y: ev.y, color: "#ffd94d", life: 0, maxLife: 0.6 });
     } else if (ev.type === "boss_dissolve") {
       // v4.22 Boss defeat: white flash burst, then black corruption particles rise & fade
@@ -385,7 +388,7 @@ VK.VFX = (function () {
         curseBursts.push({ x: p.tx, y: p.ty, color: "#e8f0fa", life: 0, maxLife: 0.34 });
       } else if (p.life >= p.maxLife && p.style === "holy_orb") {
         curseBursts.push({ x: p.tx, y: p.ty, color: "#ffe38f", life: 0, maxLife: 0.4 });
-      } else if (p.life >= p.maxLife && p.style === "arrow") {
+      } else if (p.life >= p.maxLife && (p.style === "arrow" || p.style === "arrow_gold" || p.style === "arrow_pierce")) {
         crossSparks.push({ x: p.tx, y: p.ty, size: 15, life: 0, maxLife: 0.2 });
       }
     });
@@ -1063,17 +1066,23 @@ VK.VFX = (function () {
         ctx.beginPath();
         ctx.arc(x, y, 5, 0, Math.PI * 2);
         ctx.fill();
-      } else if (p.style === "arrow") {
+      } else if (p.style === "arrow" || p.style === "arrow_gold" || p.style === "arrow_pierce") {
+        // v4.23: arrow_gold = Deadeye guaranteed crit, arrow_pierce = Piercing Crits through-shot
         var bt2 = Math.min(1, t + 0.02);
         var nx = p.sx + (p.tx - p.sx) * bt2;
         var ny = p.sy + (p.ty - p.sy) * bt2 - Math.sin(bt2 * Math.PI) * 34;
         var ang2 = Math.atan2(ny - y, nx - x);
+        if (p.style !== "arrow") {
+          ctx.strokeStyle = p.style === "arrow_gold" ? "rgba(255, 217, 77, 0.55)" : "rgba(191, 230, 255, 0.55)";
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(x - Math.cos(ang2) * 44, y - Math.sin(ang2) * 44); ctx.lineTo(x, y); ctx.stroke();
+        }
         ctx.translate(x, y); ctx.rotate(ang2);
-        ctx.strokeStyle = "#8a5a2b"; ctx.lineWidth = 3;
+        ctx.strokeStyle = p.style === "arrow_gold" ? "#d9a952" : (p.style === "arrow_pierce" ? "#bfe6ff" : "#8a5a2b"); ctx.lineWidth = 3;
         ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(12, 0); ctx.stroke();
-        ctx.fillStyle = "#e8eef4";
+        ctx.fillStyle = p.style === "arrow_gold" ? "#ffe38f" : "#e8eef4";
         ctx.beginPath(); ctx.moveTo(20, 0); ctx.lineTo(10, -4); ctx.lineTo(10, 4); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = "#5fd66a";
+        ctx.fillStyle = p.style === "arrow_gold" ? "#ffd94d" : "#5fd66a";
         ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(-27, -6); ctx.lineTo(-24, 0); ctx.lineTo(-27, 6); ctx.closePath(); ctx.fill();
       } else if (p.style === "holy_orb") {
         for (var hi = 1; hi <= 5; hi++) {

@@ -408,6 +408,59 @@ VK.Relics = (function () {
     });
   }
 
+  // ===== v4.23 Sylva relics (descriptions in relics/data.js; Aimed Shot / poison stacks
+  // do not exist in this slice, so Deadeye counts arrows and Venom counts stacks) =====
+  // Deadeye Rhythm: every 4th arrow is the Aimed Shot; the next arrow is a guaranteed crit.
+  function sylvaArrowPlan(sylva) {
+    if (!sylva || !has("deadeye_rhythm")) return null;
+    if (sylva.deadeyeNextCrit) {
+      sylva.deadeyeNextCrit = false;
+      return { forceCrit: true };
+    }
+    sylva.deadeyeCount = (sylva.deadeyeCount || 0) + 1;
+    if (sylva.deadeyeCount >= 4) {
+      sylva.deadeyeCount = 0;
+      return { aimed: true };
+    }
+    return {};
+  }
+
+  function onSylvaArrowHit(state, sylva, target, dmg, isCrit, plan) {
+    if (!state || !sylva || !target) return;
+    if (plan && plan.aimed && has("deadeye_rhythm")) {
+      sylva.deadeyeNextCrit = true;
+      if (state.vfxEvents) state.vfxEvents.push({ type: "relic_proc", style: "deadeye", x: sylva.baseX, y: sylva.baseY - 12 });
+    }
+    // Piercing Crits: crit arrow strikes the next foe behind (nearest alive, larger baseX) for 60%
+    if (isCrit && has("piercing_crits") && window.VK && VK.Combat) {
+      var behind = (state.enemies || []).filter(function (e) {
+        return e.alive && e !== target && e.baseX > target.baseX;
+      }).sort(function (a, b) { return a.baseX - b.baseX; })[0];
+      if (behind) {
+        if (state.vfxEvents) {
+          state.vfxEvents.push({ type: "projectile", style: "arrow_pierce",
+            sx: target.baseX + 6, sy: target.baseY - (target.isBoss ? 84 : 52),
+            tx: behind.baseX - 8, ty: behind.baseY - (behind.isBoss ? 84 : 52) });
+        }
+        VK.Combat.applyDamage(state, sylva, behind, 1.0, "pierce",
+          { fixedDmg: Math.max(1, Math.round(dmg * 0.60)), textColor: "#bfe6ff" });
+      }
+    }
+    // Venom Burst: each arrow adds a poison stack; the 5th detonates for 3s of poison
+    // damage at once (poison rate 20% of Sylva atk per second -> 60% atk burst), stacks reset.
+    if (has("venom_burst") && target.alive && window.VK && VK.Combat) {
+      target.venomStacks = (target.venomStacks || 0) + 1;
+      if (target.venomStacks >= 5) {
+        target.venomStacks = 0;
+        if (state.vfxEvents) state.vfxEvents.push({ type: "relic_proc", style: "venom", x: target.baseX, y: target.baseY - 12 });
+        VK.Combat.applyDamage(state, sylva, target, 1.0, "venom_burst",
+          { fixedDmg: Math.max(1, Math.round(sylva.atk * 0.20 * 3)), textColor: "#7ee787" });
+      } else if (state.vfxEvents) {
+        state.vfxEvents.push({ type: "relic_proc", style: "venom_stack", x: target.baseX, y: target.baseY - 12 });
+      }
+    }
+  }
+
   return {
     init: init,
     reset: reset,
@@ -427,6 +480,8 @@ VK.Relics = (function () {
     onBlock: onBlock,
     onShieldBreak: onShieldBreak,
     onOverheal: onOverheal,
-    onDispelSuccess: onDispelSuccess
+    onDispelSuccess: onDispelSuccess,
+    sylvaArrowPlan: sylvaArrowPlan,
+    onSylvaArrowHit: onSylvaArrowHit
   };
 })();

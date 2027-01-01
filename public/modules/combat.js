@@ -558,8 +558,9 @@ VK.Combat = (function () {
       return applyIncomingDamage(state, attacker, target, attacker.atk * (mult || 1.0), opts.dmgType || "melee", opts);
     }
 
-    var isCrit = state.rng() < (attacker.critChance || 0);
-    var amt = attacker.atk * (0.90 + state.rng() * 0.22) * (mult || 1.0);
+    // v4.23: opts.forceCrit (Deadeye guaranteed crit) / opts.fixedDmg (Piercing 60% / Venom burst)
+    var isCrit = opts.fixedDmg != null ? false : (!!opts.forceCrit || state.rng() < (attacker.critChance || 0));
+    var amt = opts.fixedDmg != null ? opts.fixedDmg : attacker.atk * (0.90 + state.rng() * 0.22) * (mult || 1.0);
     if (isCrit) amt *= VK.Balance.KNIGHT_CRIT_MULT;
     if (target.isBoss && attacker.role === "Tank") amt *= VK.Balance.KNIGHT_BOSS_MULT;
     var dmg = Math.max(1, Math.round(amt));
@@ -577,7 +578,7 @@ VK.Combat = (function () {
       y: target.baseY - (target.isBoss ? 156 : 92),
       text: isCrit ? dmg + "!" : "-" + dmg,
       dmg: dmg,
-      color: isCrit ? "#ffd859" : "#fff1cf",
+      color: opts.textColor || (isCrit ? "#ffd859" : "#fff1cf"),
       scale: isCrit ? 1.28 : 1.0
     });
 
@@ -624,6 +625,10 @@ VK.Combat = (function () {
           applyIncomingDamage(state, target, h, target.atk * multBlast, "aoe", { noCrit: true });
         });
       }
+    }
+    // v4.23: Sylva relic hooks (Piercing Crits / Deadeye Rhythm / Venom Burst)
+    if (kind === "arrow" && attacker && attacker.id === "sylva" && window.VK && VK.Relics && VK.Relics.onSylvaArrowHit) {
+      VK.Relics.onSylvaArrowHit(state, attacker, target, dmg, isCrit, opts.plan || null);
     }
     return dmg;
   }
@@ -830,8 +835,9 @@ VK.Combat = (function () {
         if (!target) return;
         triggerAttackAnim(hero, target, 0.24);
         if (hero.id === "sylva") {
-          state.vfxEvents.push({ type: "projectile", style: "arrow", sx: hero.baseX + 26, sy: hero.baseY - 66, tx: target.baseX - 8, ty: target.baseY - (target.isBoss ? 84 : 52) });
-          applyDamage(state, hero, target, 1.0, "arrow");
+          var plan = (window.VK && VK.Relics && VK.Relics.sylvaArrowPlan) ? VK.Relics.sylvaArrowPlan(hero) : null;
+          state.vfxEvents.push({ type: "projectile", style: (plan && plan.forceCrit) ? "arrow_gold" : "arrow", sx: hero.baseX + 26, sy: hero.baseY - 66, tx: target.baseX - 8, ty: target.baseY - (target.isBoss ? 84 : 52) });
+          applyDamage(state, hero, target, 1.0, "arrow", { forceCrit: !!(plan && plan.forceCrit), plan: plan });
         } else {
           applyDamage(state, hero, target, 1.0, "slash");
         }
