@@ -1,0 +1,12 @@
+Village Knight v4.16 改动说明
+
+改了什么（只改四项）：
+1. GM 菜单能调出来：根因是顶部 HUD 容器 pointer-events:none，版本号没恢复点击，连点穿透。index.html 给 #vk-version-tag 加 pointer-events:auto + cursor:pointer。连点版本号 5 次弹出 GM 菜单（跳关/无限刷新/直接升级/秒杀/无敌，开关状态可见，VK.GM_ENABLED 总开关保留）。
+2. Boss 原地等待：render.js 新增 drawWaitingBoss，Boss 波次开始前 Boss 以 idle 姿态站在笼子旁原地等（世界坐标=Boss停靠点+bossSlot），滚屏接近时进入画面，走近触发原有战前对话再开打。两关通用（食人魔王/蜘蛛女王），Boss 入场后不重复绘制。
+3. Boss 战暂停/声音按钮修复：根因是 VK.UI.init 在启动和点 PLAY 时各绑一次监听，点一次切换两次等于没点。ui.js 加 listenersBound 守卫，只绑一次。两关 Boss 战按钮均可点。
+4. Sky Web 四段动画（vfx.js）：A 尾巴向上喷粗白线到高空（0-0.35s）→ B 粗线柱自由落体下降（0.35-0.75s，加速）→ C 张开变大成大网（0.75-1.15s，底圈 18→114）→ D 圆锥帐篷罩住（1.15s-结束，摇摆+末尾淡出）。
+
+没改什么：
+- Sky Web 机制不变：大网持续 3 秒、CD 7.5 秒、驱散被动 0.5 秒解开、伤害不变。
+- 数值、技能、关卡、剧情、宝箱、加点、画风、素材全部不动。
+- 版本号 v4.15→v4.16（title/版本标签/i18n/注释）。

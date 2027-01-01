@@ -1,0 +1,917 @@
+{
+  "version": "4.15",
+  "zone": "village",
+  "palette_colors": 40,
+  "palette_hex": [
+    "#18131c",
+    "#faca5c",
+    "#f4e8d2",
+    "#70a84c",
+    "#5cbaf8",
+    "#f6eed5",
+    "#f4ca91",
+    "#d4c6ac",
+    "#a2b885",
+    "#c1a17b",
+    "#be8656",
+    "#918d78",
+    "#6e8a68",
+    "#b26641",
+    "#91684a",
+    "#7e6b60",
+    "#7d5a41",
+    "#6b676d",
+    "#695c58",
+    "#685448",
+    "#585b5d",
+    "#465c68",
+    "#814837",
+    "#83342f",
+    "#5b473f",
+    "#5a332c",
+    "#484455",
+    "#48403a",
+    "#483435",
+    "#462321",
+    "#3a3f55",
+    "#383542",
+    "#2d3840",
+    "#332c37",
+    "#262b3c",
+    "#2d232e",
+    "#1e2238",
+    "#2a1d22",
+    "#191c33",
+    "#23141c"
+  ],
+  "background": {
+    "file": "assets/bg_village_wide.png",
+    "width": 2240,
+    "height": 960,
+    "aspect": "21:9",
+    "seamless_scroll": true,
+    "road_band_y": {
+      "top_curb_y": 681,
+      "bottom_curb_y": 825,
+      "playable_min_y": 706,
+      "playable_max_y": 802,
+      "note": "Measured horizontally across x=100..2100 on bg_village_wide.png (2240x960); all units & cage strictly pinned inside [706, 802] above bottom HUD."
+    }
+  },
+  "sprites": {
+    "hero_aria_idle": {
+      "width": 62,
+      "height": 72,
+      "anchor_x": 26,
+      "anchor_y": 71,
+      "foot_offset_y": 0,
+      "staff_tip": {
+        "x": 46,
+        "y": 17,
+        "dx_from_anchor": 20,
+        "dy_from_anchor": -54
+      },
+      "file": "assets/sprites/hero_aria_idle.png",
+      "role": "hero",
+      "subtype": "healer",
+      "pose": "idle",
+      "unit": "hero_aria"
+    },
+    "hero_aria_atk": {
+      "width": 77,
+      "height": 87,
+      "anchor_x": 28,
+      "anchor_y": 85,
+      "foot_offset_y": 0,
+      "staff_tip": {
+        "x": 60,
+        "y": 17,
+        "dx_from_anchor": 32,
+        "dy_from_anchor": -68
+      },
+      "file": "assets/sprites/hero_aria_atk.png",
+      "role": "hero",
+      "subtype": "healer",
+      "pose": "atk",
+      "unit": "hero_aria"
+    },
+    "hero_knight_idle": {
+      "width": 67,
+      "height": 74,
+      "anchor_x": 38,
+      "anchor_y": 73,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/hero_knight_idle.png",
+      "role": "hero",
+      "subtype": "tank",
+      "pose": "idle",
+      "unit": "hero_knight"
+    },
+    "hero_knight_atk": {
+      "width": 109,
+      "height": 76,
+      "anchor_x": 43,
+      "anchor_y": 75,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/hero_knight_atk.png",
+      "role": "hero",
+      "subtype": "tank",
+      "pose": "atk",
+      "unit": "hero_knight",
+      "alignment_vs_idle": {
+        "torso_iou": 0.621,
+        "dx_shift": -5,
+        "scale": 0.153,
+        "height_ratio": 1.041,
+        "foot_baseline_y": 75,
+        "method": "pixel-level head graft (idle head -> v4.0 swapped-hand body, green steel tint neutralized across all Knight frames)",
+        "source_body": "watermarked_img_678261641012719571.jpg",
+        "source_head": "hero_knight_idle.png",
+        "boots": "steel-gray metal greaves matched to idle/walk1~4/block (v4.4)"
+      }
+    },
+    "hero_sylva_idle": {
+      "width": 63,
+      "height": 72,
+      "anchor_x": 27,
+      "anchor_y": 71,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/hero_sylva_idle.png",
+      "role": "hero",
+      "subtype": "ranger",
+      "pose": "idle",
+      "unit": "hero_sylva"
+    },
+    "hero_sylva_atk": {
+      "width": 57,
+      "height": 72,
+      "anchor_x": 26,
+      "anchor_y": 70,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/hero_sylva_atk.png",
+      "role": "hero",
+      "subtype": "ranger",
+      "pose": "atk",
+      "unit": "hero_sylva"
+    },
+    "hero_bram_idle": {
+      "width": 58,
+      "height": 78,
+      "anchor_x": 23,
+      "anchor_y": 77,
+      "foot_offset_y": 0,
+      "staff_tip": {
+        "x": 51,
+        "y": 20,
+        "dx_from_anchor": 28,
+        "dy_from_anchor": -57
+      },
+      "file": "assets/sprites/hero_bram_idle.png",
+      "role": "hero",
+      "subtype": "mage",
+      "pose": "idle",
+      "unit": "hero_bram"
+    },
+    "hero_bram_atk": {
+      "width": 80,
+      "height": 78,
+      "anchor_x": 30,
+      "anchor_y": 77,
+      "foot_offset_y": 0,
+      "staff_tip": {
+        "x": 69,
+        "y": 32,
+        "dx_from_anchor": 39,
+        "dy_from_anchor": -45
+      },
+      "file": "assets/sprites/hero_bram_atk.png",
+      "role": "hero",
+      "subtype": "mage",
+      "pose": "atk",
+      "unit": "hero_bram"
+    },
+    "mob_cow_idle": {
+      "width": 75,
+      "height": 64,
+      "anchor_x": 35,
+      "anchor_y": 63,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/mob_cow_idle.png",
+      "role": "mob",
+      "subtype": "medium",
+      "pose": "idle",
+      "unit": "mob_cow"
+    },
+    "mob_cow_atk": {
+      "width": 82,
+      "height": 49,
+      "anchor_x": 34,
+      "anchor_y": 48,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/mob_cow_atk.png",
+      "role": "mob",
+      "subtype": "medium",
+      "pose": "atk",
+      "unit": "mob_cow"
+    },
+    "mob_scarecrow_idle": {
+      "width": 61,
+      "height": 74,
+      "anchor_x": 34,
+      "anchor_y": 73,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/mob_scarecrow_idle.png",
+      "role": "mob",
+      "subtype": "medium",
+      "pose": "idle",
+      "unit": "mob_scarecrow"
+    },
+    "mob_scarecrow_atk": {
+      "width": 63,
+      "height": 70,
+      "anchor_x": 32,
+      "anchor_y": 72,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/mob_scarecrow_atk.png",
+      "role": "mob",
+      "subtype": "medium",
+      "pose": "atk",
+      "unit": "mob_scarecrow"
+    },
+    "mob_rooster_idle": {
+      "width": 54,
+      "height": 56,
+      "anchor_x": 25,
+      "anchor_y": 55,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/mob_rooster_idle.png",
+      "role": "mob",
+      "subtype": "small",
+      "pose": "idle",
+      "unit": "mob_rooster"
+    },
+    "mob_rooster_atk": {
+      "width": 62,
+      "height": 55,
+      "anchor_x": 28,
+      "anchor_y": 50,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/mob_rooster_atk.png",
+      "role": "mob",
+      "subtype": "small",
+      "pose": "atk",
+      "unit": "mob_rooster"
+    },
+    "boss_ogre_king_idle": {
+      "width": 126,
+      "height": 136,
+      "anchor_x": 72,
+      "anchor_y": 135,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/boss_ogre_king_idle.png",
+      "role": "boss",
+      "subtype": "boss",
+      "pose": "idle",
+      "unit": "boss_ogre_king"
+    },
+    "boss_ogre_king_atk": {
+      "width": 127,
+      "height": 135,
+      "anchor_x": 66,
+      "anchor_y": 136,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/boss_ogre_king_atk.png",
+      "role": "boss",
+      "subtype": "boss",
+      "pose": "atk",
+      "unit": "boss_ogre_king"
+    },
+    "boss_ogre_king_windup": {
+      "width": 120,
+      "height": 163,
+      "anchor_x": 63,
+      "anchor_y": 161,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/boss_ogre_king_windup.png",
+      "role": "boss",
+      "subtype": "boss",
+      "pose": "windup",
+      "unit": "boss_ogre_king"
+    },
+    "boss_ogre_king_slam": {
+      "width": 127,
+      "height": 135,
+      "anchor_x": 66,
+      "anchor_y": 136,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/boss_ogre_king_slam.png",
+      "role": "boss",
+      "subtype": "boss",
+      "pose": "slam",
+      "unit": "boss_ogre_king"
+    },
+    "hero_knight_block": {
+      "width": 75,
+      "height": 72,
+      "anchor_x": 44,
+      "anchor_y": 72,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/hero_knight_block.png",
+      "role": "hero",
+      "subtype": "tank",
+      "pose": "block",
+      "unit": "hero_knight"
+    },
+    "prop_cage_aria": {
+      "width": 106,
+      "height": 118,
+      "anchor_x": 52,
+      "anchor_y": 117,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/prop_cage_aria.png",
+      "role": "prop",
+      "subtype": "cage",
+      "unit": "prop_cage_aria"
+    },
+    "hero_knight_walk1": {
+      "width": 84,
+      "height": 80,
+      "anchor_x": 42,
+      "anchor_y": 76,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/hero_knight_walk1.png",
+      "role": "hero",
+      "subtype": "tank",
+      "pose": "walk1",
+      "unit": "hero_knight",
+      "leg_offsets_vs_hip": {
+        "hip_x": 42,
+        "near_foot_dx_px": 10.9,
+        "far_foot_dx_px": -11.1,
+        "body_dy_px": 1,
+        "near_lift_px": 0,
+        "far_lift_px": 1,
+        "near_knee_xy": [
+          44.4,
+          63.5
+        ],
+        "far_knee_xy": [
+          40.3,
+          64.3
+        ],
+        "near_knee_bend_deg": 166.6,
+        "far_knee_bend_deg": 167.3
+      }
+    },
+    "hero_knight_walk2": {
+      "width": 84,
+      "height": 80,
+      "anchor_x": 42,
+      "anchor_y": 76,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/hero_knight_walk2.png",
+      "role": "hero",
+      "subtype": "tank",
+      "pose": "walk2",
+      "unit": "hero_knight",
+      "leg_offsets_vs_hip": {
+        "hip_x": 42,
+        "near_foot_dx_px": -0.1,
+        "far_foot_dx_px": 3.7,
+        "body_dy_px": -1,
+        "near_lift_px": 0,
+        "far_lift_px": 4.5,
+        "near_knee_xy": [
+          40.5,
+          64.1
+        ],
+        "far_knee_xy": [
+          48.4,
+          63.8
+        ],
+        "near_knee_bend_deg": 164.5,
+        "far_knee_bend_deg": 100.6
+      }
+    },
+    "hero_knight_walk3": {
+      "width": 84,
+      "height": 80,
+      "anchor_x": 42,
+      "anchor_y": 76,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/hero_knight_walk3.png",
+      "role": "hero",
+      "subtype": "tank",
+      "pose": "walk3",
+      "unit": "hero_knight",
+      "leg_offsets_vs_hip": {
+        "hip_x": 42,
+        "near_foot_dx_px": -11.1,
+        "far_foot_dx_px": 10.9,
+        "body_dy_px": 1,
+        "near_lift_px": 1,
+        "far_lift_px": 0,
+        "near_knee_xy": [
+          34.9,
+          65.5
+        ],
+        "far_knee_xy": [
+          49.5,
+          65.2
+        ],
+        "near_knee_bend_deg": 164.6,
+        "far_knee_bend_deg": 163.8
+      }
+    },
+    "hero_knight_walk4": {
+      "width": 84,
+      "height": 80,
+      "anchor_x": 42,
+      "anchor_y": 76,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/hero_knight_walk4.png",
+      "role": "hero",
+      "subtype": "tank",
+      "pose": "walk4",
+      "unit": "hero_knight",
+      "leg_offsets_vs_hip": {
+        "hip_x": 42,
+        "near_foot_dx_px": 3.7,
+        "far_foot_dx_px": -0.1,
+        "body_dy_px": -1,
+        "near_lift_px": 4.5,
+        "far_lift_px": 0,
+        "near_knee_xy": [
+          44.8,
+          60.9
+        ],
+        "far_knee_xy": [
+          44.3,
+          64.3
+        ],
+        "near_knee_bend_deg": 100.6,
+        "far_knee_bend_deg": 165.0
+      }
+    },
+    "boss_ogre_king_idle_enraged": {
+      "width": 126,
+      "height": 136,
+      "anchor_x": 72,
+      "anchor_y": 135,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/boss_ogre_king_idle_enraged.png",
+      "role": "boss",
+      "subtype": "boss",
+      "pose": "idle_enraged",
+      "unit": "boss_ogre_king"
+    },
+    "boss_ogre_king_windup_enraged": {
+      "width": 120,
+      "height": 163,
+      "anchor_x": 63,
+      "anchor_y": 161,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/boss_ogre_king_windup_enraged.png",
+      "role": "boss",
+      "subtype": "boss",
+      "pose": "windup_enraged",
+      "unit": "boss_ogre_king"
+    },
+    "boss_ogre_king_slam_enraged": {
+      "width": 127,
+      "height": 135,
+      "anchor_x": 66,
+      "anchor_y": 136,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/boss_ogre_king_slam_enraged.png",
+      "role": "boss",
+      "subtype": "boss",
+      "pose": "slam_enraged",
+      "unit": "boss_ogre_king"
+    },
+    "boss_ogre_king_atk_enraged": {
+      "width": 127,
+      "height": 135,
+      "anchor_x": 66,
+      "anchor_y": 136,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/boss_ogre_king_atk_enraged.png",
+      "role": "boss",
+      "subtype": "boss",
+      "pose": "atk_enraged",
+      "unit": "boss_ogre_king"
+    },
+    "npc_king_idle": {
+      "width": 43,
+      "height": 76,
+      "anchor_x": 21,
+      "anchor_y": 75,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/npc_king_idle.png",
+      "role": "npc",
+      "subtype": "king",
+      "pose": "idle",
+      "unit": "npc_king"
+    },
+    "npc_high_priest_idle": {
+      "file": "assets/sprites/npc_high_priest_idle.png",
+      "width": 50,
+      "height": 80,
+      "anchor_x": 22,
+      "anchor_y": 79
+    },
+    "npc_high_priest_cast": {
+      "file": "assets/sprites/npc_high_priest_cast.png",
+      "width": 90,
+      "height": 88,
+      "anchor_x": 59,
+      "anchor_y": 87,
+      "staff_tip": {
+        "dx_from_anchor": -41,
+        "dy_from_anchor": -76
+      }
+    },
+    "mob_treant_idle": {
+      "file": "assets/sprites/mob_treant_idle.png",
+      "width": 70,
+      "height": 80,
+      "anchor_x": 37,
+      "anchor_y": 79
+    },
+    "mob_treant_atk": {
+      "file": "assets/sprites/mob_treant_atk.png",
+      "width": 100,
+      "height": 80,
+      "anchor_x": 62,
+      "anchor_y": 79
+    },
+    "mob_web_spider_idle": {
+      "file": "assets/sprites/mob_web_spider_idle.png",
+      "width": 81,
+      "height": 50,
+      "anchor_x": 48,
+      "anchor_y": 49
+    },
+    "mob_web_spider_atk": {
+      "width": 107,
+      "height": 66,
+      "anchor_x": 70,
+      "anchor_y": 65,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/mob_web_spider_atk.png",
+      "role": "mob",
+      "subtype": "ranged",
+      "pose": "atk",
+      "unit": "mob_web_spider"
+    },
+    "mob_spore_shroomie_idle": {
+      "file": "assets/sprites/mob_spore_shroomie_idle.png",
+      "width": 38,
+      "height": 42,
+      "anchor_x": 18,
+      "anchor_y": 41
+    },
+    "mob_spore_shroomie_atk": {
+      "file": "assets/sprites/mob_spore_shroomie_atk.png",
+      "width": 57,
+      "height": 42,
+      "anchor_x": 32,
+      "anchor_y": 41
+    },
+    "boss_spider_queen_idle": {
+      "width": 98,
+      "height": 98,
+      "anchor_x": 49,
+      "anchor_y": 97,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/boss_spider_queen_idle.png",
+      "role": "boss",
+      "subtype": "spider_queen",
+      "pose": "idle",
+      "unit": "boss_spider_queen"
+    },
+    "boss_spider_queen_atk": {
+      "width": 99,
+      "height": 90,
+      "anchor_x": 55,
+      "anchor_y": 89,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/boss_spider_queen_webshot.png",
+      "role": "boss",
+      "subtype": "spider_queen",
+      "pose": "atk",
+      "unit": "boss_spider_queen"
+    },
+    "prop_cage_sylva": {
+      "width": 118,
+      "height": 118,
+      "anchor_x": 59,
+      "anchor_y": 117,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/prop_cage_sylva.png",
+      "role": "prop",
+      "subtype": "cage",
+      "pose": "idle",
+      "unit": "prop_cage_sylva"
+    },
+    "hero_aria_walk1": {
+      "width": 72,
+      "height": 78,
+      "anchor_x": 36,
+      "anchor_y": 77,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/hero_aria_walk1.png",
+      "role": "hero",
+      "subtype": "healer",
+      "pose": "walk1",
+      "unit": "hero_aria"
+    },
+    "hero_aria_walk2": {
+      "width": 72,
+      "height": 78,
+      "anchor_x": 36,
+      "anchor_y": 77,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/hero_aria_walk2.png",
+      "role": "hero",
+      "subtype": "healer",
+      "pose": "walk2",
+      "unit": "hero_aria"
+    },
+    "hero_aria_walk3": {
+      "width": 72,
+      "height": 78,
+      "anchor_x": 36,
+      "anchor_y": 77,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/hero_aria_walk3.png",
+      "role": "hero",
+      "subtype": "healer",
+      "pose": "walk3",
+      "unit": "hero_aria"
+    },
+    "hero_aria_walk4": {
+      "width": 72,
+      "height": 78,
+      "anchor_x": 36,
+      "anchor_y": 77,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/hero_aria_walk4.png",
+      "role": "hero",
+      "subtype": "healer",
+      "pose": "walk4",
+      "unit": "hero_aria"
+    },
+    "boss_spider_queen_webshot": {
+      "width": 99,
+      "height": 90,
+      "anchor_x": 55,
+      "anchor_y": 89,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/boss_spider_queen_webshot.png",
+      "role": "boss",
+      "subtype": "spider_queen",
+      "pose": "webshot",
+      "unit": "boss_spider_queen"
+    },
+    "boss_spider_queen_skyweb": {
+      "width": 100,
+      "height": 108,
+      "anchor_x": 50,
+      "anchor_y": 107,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/boss_spider_queen_skyweb.png",
+      "role": "boss",
+      "subtype": "spider_queen",
+      "pose": "skyweb",
+      "unit": "boss_spider_queen"
+    },
+    "boss_spider_queen_venom": {
+      "width": 147,
+      "height": 99,
+      "anchor_x": 97,
+      "anchor_y": 98,
+      "foot_offset_y": 0,
+      "file": "assets/sprites/boss_spider_queen_venom.png",
+      "role": "boss",
+      "subtype": "spider_queen",
+      "pose": "venom",
+      "unit": "boss_spider_queen"
+    }
+  },
+  "portraits": {
+    "hero_aria": {
+      "file": "assets/portraits/portrait_aria.png",
+      "width": 96,
+      "height": 96,
+      "source": "front_facing_chibi_portrait_sheet"
+    },
+    "hero_knight": {
+      "file": "assets/portraits/portrait_knight.png",
+      "width": 96,
+      "height": 96,
+      "source": "front_facing_chibi_portrait_sheet"
+    },
+    "hero_sylva": {
+      "file": "assets/portraits/portrait_sylva.png",
+      "width": 96,
+      "height": 96,
+      "source": "front_facing_chibi_portrait_sheet"
+    },
+    "hero_bram": {
+      "file": "assets/portraits/portrait_bram.png",
+      "width": 96,
+      "height": 96,
+      "source": "front_facing_chibi_portrait_sheet"
+    },
+    "king": {
+      "file": "assets/portraits/portrait_king.png",
+      "width": 96,
+      "height": 96
+    },
+    "high_priest": {
+      "file": "assets/portraits/portrait_high_priest.png",
+      "width": 96,
+      "height": 96
+    },
+    "ogre_king": {
+      "file": "assets/portraits/portrait_ogre_king.png",
+      "width": 96,
+      "height": 96
+    },
+    "boss_spider_queen": {
+      "file": "assets/portraits/portrait_spider_queen.png",
+      "width": 96,
+      "height": 96
+    }
+  },
+  "alignment_stats": {
+    "hero_aria": {
+      "scale_ratio": 1.055,
+      "idle_size": "62x72",
+      "atk_size": "77x87",
+      "idle_anchor": [
+        26,
+        71
+      ],
+      "atk_anchor": [
+        28,
+        85
+      ],
+      "body_dx_px": -2.0,
+      "body_dy_px": 1.0,
+      "body_iou": 0.792
+    },
+    "hero_knight": {
+      "scale_ratio": 1.065,
+      "idle_size": "67x74",
+      "atk_size": "84x82",
+      "idle_anchor": [
+        38,
+        73
+      ],
+      "atk_anchor": [
+        42,
+        76
+      ],
+      "body_dx_px": 5.0,
+      "body_dy_px": 5.0,
+      "body_iou": 0.715
+    },
+    "hero_sylva": {
+      "scale_ratio": 1.045,
+      "idle_size": "63x72",
+      "atk_size": "57x72",
+      "idle_anchor": [
+        27,
+        71
+      ],
+      "atk_anchor": [
+        26,
+        70
+      ],
+      "body_dx_px": 0.0,
+      "body_dy_px": 2.0,
+      "body_iou": 0.785
+    },
+    "hero_bram": {
+      "scale_ratio": 1.065,
+      "idle_size": "58x78",
+      "atk_size": "80x78",
+      "idle_anchor": [
+        23,
+        77
+      ],
+      "atk_anchor": [
+        30,
+        77
+      ],
+      "body_dx_px": 3.0,
+      "body_dy_px": 0.0,
+      "body_iou": 0.796
+    },
+    "mob_cow": {
+      "scale_ratio": 1.03,
+      "idle_size": "75x64",
+      "atk_size": "82x49",
+      "idle_anchor": [
+        35,
+        63
+      ],
+      "atk_anchor": [
+        34,
+        48
+      ],
+      "body_dx_px": 3.0,
+      "body_dy_px": 0.7,
+      "body_iou": 0.727
+    },
+    "mob_scarecrow": {
+      "scale_ratio": 1.075,
+      "idle_size": "61x74",
+      "atk_size": "63x70",
+      "idle_anchor": [
+        34,
+        73
+      ],
+      "atk_anchor": [
+        32,
+        72
+      ],
+      "body_dx_px": 2.0,
+      "body_dy_px": -2.0,
+      "body_iou": 0.751
+    },
+    "mob_rooster": {
+      "scale_ratio": 1.075,
+      "idle_size": "54x56",
+      "atk_size": "62x55",
+      "idle_anchor": [
+        25,
+        55
+      ],
+      "atk_anchor": [
+        28,
+        50
+      ],
+      "body_dx_px": 2.0,
+      "body_dy_px": 1.0,
+      "body_iou": 0.684
+    },
+    "boss_ogre_king_windup": {
+      "scale_ratio": 1.055,
+      "idle_size": "126x136",
+      "atk_size": "120x163",
+      "idle_anchor": [
+        72,
+        135
+      ],
+      "atk_anchor": [
+        63,
+        161
+      ],
+      "body_dx_px": -4.0,
+      "body_dy_px": 1.0,
+      "body_iou": 0.695
+    },
+    "boss_ogre_king_slam": {
+      "scale_ratio": 1.05,
+      "idle_size": "126x136",
+      "atk_size": "127x135",
+      "idle_anchor": [
+        72,
+        135
+      ],
+      "atk_anchor": [
+        66,
+        136
+      ],
+      "body_dx_px": 4.0,
+      "body_dy_px": -3.0,
+      "body_iou": 0.626
+    },
+    "hero_knight_block": {
+      "scale_ratio": 0.212,
+      "idle_size": "67x74",
+      "atk_size": "75x72",
+      "idle_anchor": [
+        38,
+        73
+      ],
+      "atk_anchor": [
+        44,
+        72
+      ],
+      "body_dx_px": -1.0,
+      "body_dy_px": -5.0,
+      "body_iou": 0.765
+    }
+  },
+  "backgrounds": {
+    "bg_forest_wide": {
+      "file": "assets/bg_forest_wide.png",
+      "width": 2240,
+      "height": 960
+    }
+  }
+}
